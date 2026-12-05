@@ -11,12 +11,11 @@
 // Scope note: the metric is asserted on the MAP route only. Content pages
 // (e.g. #about) are deliberately taller than the viewport — Cycle 9's D1
 // footer-overlap fix keeps them growing via `.app { min-height: 100% }` — so
-// the ADR-0040 metric does not apply to them. On mobile the map route is
-// intentionally taller than the viewport too: the off-canvas map column
-// (height 100vh) sits below the fold behind the bottom sheet (Cycle 9, D3);
-// the ADR-0040 metric is a desktop check there, so mobile asserts only that
-// the panel list scrolls inside its own box instead of stretching the page.
-// (ux-review S1 tracks the mobile map-route overshoot separately.)
+// the ADR-0040 metric does not apply to them. ux-review S1 (ADR-0047) brought
+// the mobile map route within the budget too (`.app.app-map-route { overflow:
+// hidden }` contains the off-canvas sheet), so the metric is now asserted at
+// both viewports; mobile additionally asserts that the panel list scrolls
+// inside its own box instead of stretching the page.
 //
 // Requires a prior `npm run build` (dist/) and the playwright chromium
 // binary (`npx playwright install chromium`); CI installs both. On any
@@ -38,7 +37,10 @@ if (!existsSync(distIndex)) {
 
 const VIEWPORTS = [
   { label: 'desktop', width: 1440, height: 900, clampToViewport: true },
-  { label: 'mobile', width: 375, height: 812, clampToViewport: false },
+  // ux-review S1 / ADR-0047: the mobile map route is now within the
+  // ADR-0040 budget too (the map-route shell clips the off-canvas sheet),
+  // so the scrollHeight <= innerHeight metric applies here as well.
+  { label: 'mobile', width: 375, height: 812, clampToViewport: true },
 ];
 
 // Pick a free port (4173 may be taken by a dev server in a parallel session).
@@ -124,7 +126,7 @@ try {
     const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
     try {
       await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'load', timeout: 30_000 });
-      await page.waitForSelector('.app-map', { timeout: 30_000 });
+      await page.waitForSelector('.app-map-wrap', { timeout: 30_000 });
       // Let Leaflet finish sizing the canvas before measuring.
       await page.waitForTimeout(1_500);
       const m = await page.evaluate(() => {
@@ -141,7 +143,7 @@ try {
       const okList = m.listScroll > m.listClient;
       if (okHeight && okList) {
         console.log(
-          `check-viewport-height: OK ${vp.label} ${vp.width}x${vp.height} — scrollHeight ${m.scrollHeight} vs innerHeight ${m.innerHeight}${vp.clampToViewport ? ' (metric: scrollHeight <= innerHeight, ADR-0040 §5)' : ' (off-canvas map column below the fold, Cycle 9 D3 — list-scroll check only)'}; panel list scrolls internally (${m.listClient} < ${m.listScroll}).`,
+          `check-viewport-height: OK ${vp.label} ${vp.width}x${vp.height} — scrollHeight ${m.scrollHeight} vs innerHeight ${m.innerHeight} (metric: scrollHeight <= innerHeight, ADR-0040 §5); panel list scrolls internally (${m.listClient} < ${m.listScroll}).`,
         );
       } else {
         failed = true;

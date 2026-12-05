@@ -134,6 +134,7 @@ export default function HospicePanel({
         key={h.id}
         type="button"
         className={`panel-item ${active ? 'panel-item-active' : ''}`}
+        aria-current={active ? 'true' : undefined}
         onClick={() => onSelect(active ? null : h.id)}
       >
         <span className="dot" style={{ background: h.color }} />
@@ -229,7 +230,20 @@ export default function HospicePanel({
           <>
             {sorted.map(hospiceRow)}
             {sorted.length === 0 && (
-              <div className="p-3 text-muted small">No hospices match the current filters.</div>
+              <div className="p-3 text-muted small">
+                No hospices match the current filters.
+                {/* ux-review N3: guide the user out of the empty state. */}
+                <button
+                  type="button"
+                  className="btn btn-link btn-sm p-0 ms-1 hf-link align-baseline"
+                  onClick={() => {
+                    onQuery('');
+                    onNation('all');
+                  }}
+                >
+                  Loosen the filters
+                </button>
+              </div>
             )}
           </>
         )}

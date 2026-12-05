@@ -3261,3 +3261,75 @@ exits 0.
 
 **Out of scope:** ux-review S1 (mobile map-route overshoot) and the shared
 `.app` class split (candidate follow-up, ADR-0046 "Alternatives considered").
+
+---
+
+## 2026-12-05 — ux-review S1/S2/S3 + nice-to-haves (branch openhands/ux-review-s1-s2-s3)
+
+**Scope:** the remaining UX-review findings after B1 (PR #21, ADR-0046). User
+(James) approved "All UX fixes please." Source of truth `.agents/ux-review.md`
+(review run 2026-12-05 @ `06b89c0`). No backlog issues linked (not in backlog).
+
+**S1 — mobile map-route viewport budget (ADR-0047).** The mobile map route was
+`scrollHeight 1,189 px` vs `innerHeight 812 px` (377 px over the ADR-0040 §5
+budget; the off-canvas sheet's transformed box extended the document). Fix:
+`.app.app-map-route { overflow: hidden }` clips the off-canvas sheet inside the
+clamped shell, and `.app-map-col { height: 100% }` gives the selection-card +
+map column a definite height (it is the shell's only in-flow content on mobile,
+the sheet being `position: absolute`). `check:viewport-height` now asserts
+`scrollHeight <= innerHeight` at 375×812 as well as desktop. Measured after:
+mobile 812 == 812 in closed, sheet-open, FAB-expanded and post-select states;
+footer reachable; sheet/FAB/scrim/selection behaviour unchanged. New ADR-0047
+documents the decision (clip over exception; alternatives rejected).
+
+**S2 — selection state announced to assistive tech.** The selection card
+(`.app-selection`) gains `aria-live="polite"` (alongside its existing
+`role="status"`); the active panel item gains `aria-current="true"`; the map
+wrapper becomes a `role="region"` with a dynamic `aria-label` ("Map of UK
+hospice catchments[, filtered to <nation>][, children's hospices][, <hospice>
+selected]"). react-leaflet's `MapContainer` spreads only className/id/style
+onto its div (MapOptions has no aria keys), so the label lives on the wrapper
+`.app-map-wrap` that MapView now renders itself (the old `.app-map` div moved
+from App into MapView; App keeps an `.app-map-col` flex column around it).
+`check-map-layout` extended with the `.app-map-col` row-flex contract.
+
+**S3 — light-theme title-link contrast.** Title/nav/footer links rode the AA
+threshold at exactly 4.50:1. New `a.hf-link` rule: light `#0a58ca` = **6.44:1**
+on white (comfortable AA margin, still a recognisable Bootstrap-blue family);
+hover/focus `#0951bc` = 7.20:1. Dark theme unchanged at `#6ea8fe` = **7.47:1**
+on `--hf-surface` (#0f1720); hover/focus `#8bb9fe` = 9.00:1. Applied to the H1
+title link, footer nav links and the footer source link.
+
+**N1 — legend/colour key on the map.** The legend was modal-only; the map now
+carries a compact colour key (`.legend-key`: swatch + "Each colour is a hospice
+catchment area" + a "Show legend" toggle that expands the full legend card in
+place on desktop via CSS `:has()`). On mobile (≤767.98px) the key is a static
+one-line caption pinned bottom-left (the legend card itself is `display:none`
+below 768px, so the toggle is hidden there).
+
+**N2 — postcode no-match console error.** Verified already handled: the
+`/api/postcodes/...` 404 on a genuine no-match is caught in
+`lookupByPostcode` (clean `null`, no throw, no console error — comment "A§7:
+every failure is a clean null"), and the user-facing not-found card is present.
+Browser probe at 1440×900 submitting `ZZ99 9ZZ`: zero console errors/warnings,
+zero HTTP ≥400 responses logged. No code change needed; the review predates the
+Cycle-8 hardening. Recorded as already-satisfied.
+
+**N3 — empty filter state guidance.** The empty state ("No hospices match the
+current filters.") gains a "Loosen the filters" button that clears the query
+and resets the nation filter to "all".
+
+**Gate results on this branch (2026-12-05):**
+- `npx tsc -b` — exit 0.
+- `npm test` — 72 tests, 71 pass, 1 fail = the documented crawl-log seam
+  (204/208), unchanged.
+- `npm run check:layout` — OK (`.app-map-col` contract added).
+- `npm run build` — exit 0; prerender emitted 218 files (208 hospice pages).
+- `node scripts/validate-tessellation.mjs` — exit 0 (waivers unchanged).
+- `npm run check:viewport-height` — OK desktop 900==900 + mobile 812==812
+  (metric now asserted at both viewports).
+
+**Browser verification (vite preview, headless):** desktop 1440×900 and mobile
+375×812 — no regressions to the B1 fix (desktop 900==900), bottom sheet opens/
+closes via the FAB, search/selection/map-focus behaviour intact, children's
+mode and nation filters work, dark theme contrast strong (7.47–9.00:1).
