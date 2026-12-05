@@ -28,8 +28,14 @@ import fs from 'node:fs';
 // Default import: xlsx 0.18.5 attaches readFile dynamically on its CJS
 // exports object, which ESM namespace/named imports do not surface.
 import XLSX from 'xlsx';
+import { assertPinsForConsumer } from './verify-pin.mjs';
 
 const RAW = 'data-raw/rqia-regulated-services-2026-06.xlsx';
+
+// Provenance gate (G-07a): verify the RQIA pin before parsing. A present file
+// whose digest does not match data-raw/pins.json hard-fails here; an absent
+// file is skipped so the zero-set placeholder below still applies.
+assertPinsForConsumer('extract-hospices-ni');
 
 if (!fs.existsSync(RAW)) {
   console.log(`RQIA XLSX not present (${RAW}) — NI hospices = [] placeholder.`);

@@ -45,6 +45,13 @@
 // regional parse.
 
 import fs from 'node:fs';
+import { assertPinsForConsumer } from './verify-pin.mjs';
+
+// Provenance gate (G-07a): verify the five NHS Wales regional pins before
+// parsing. A present file whose digest does not match data-raw/pins.json
+// hard-fails here; an absent file is skipped so the legacy-fallback / zero-set
+// logic below still applies.
+assertPinsForConsumer('extract-hospices-wales');
 
 // The five NHS Wales P&I regional pages, fixed order (north -> mid-west ->
 // south-west -> south-central -> south-east) — the ids are assigned in

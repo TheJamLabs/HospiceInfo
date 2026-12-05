@@ -3132,3 +3132,75 @@ James.
 - Owner decisions #11–#15 (crawl resume, SEC10-01/02/07, shop-139 address,
   xlsx disposition, Welsh DataMap URLs).
 - W4 build-log catch-up, W7–W18 backlog items.
+
+---
+
+## M2 run — issue template + provenance-pin enforcement (2026-12-05)
+
+Branch `openhands/m2-issue-template-pin-enforcement` off `main` @ `06b89c0`.
+Scope: issues #7 (W11/G-11) and #8 (W8/G-07a) only. One PR, both closed.
+
+### Issue #7 — [W11][G-11] issue template matching the work-list contract
+
+- Added `.github/ISSUE_TEMPLATE/work-list-item.yml` — a YAML form whose fields
+  mirror the `QWEN.md` work-list contract: gap id, work-item id, standard rule,
+  files, acceptance criteria, prereq, effort, owner-gate.
+- Added `.github/ISSUE_TEMPLATE/config.yml` — `blank_issues_enabled: false` plus
+  contact links to `AGENTS.md` and `docs/MAINTENANCE.md`.
+- Both files validated as parseable YAML (Python `yaml.safe_load`).
+- Acceptance criteria 1–2 met: fields mirror the contract; filed as part of
+  closing G-11 (backlog discipline), folded in per review-onboarding §4.
+
+### Issue #8 — [W8][G-07a] enforce provenance pins in the consuming scripts
+
+- New `scripts/verify-pin.mjs` (SHA-256 via `node:crypto`). Exports
+  `loadPins`, `sha256File`, `verifyPinEntry`, `verifyPins`,
+  `verifyPinsForConsumer`, `assertPinsForConsumer`; CLI
+  `node scripts/verify-pin.mjs [--consumer <name>] [--pins <path>] [file...]`.
+  Semantics: a PRESENT file whose digest mismatches `data-raw/pins.json` is a
+  hard fail (exit 1); an ABSENT file is skipped so each consumer's documented
+  zero-set tolerance still applies; a pinned file with no recorded digest fails.
+- New `data-raw/pins.json` — minimal first pass: ONLY the six raw inputs the
+  three consumer scripts parse (five NHS Wales regional pages + the RQIA xlsx).
+  Every digest was verified against the committed file bytes before committing.
+- Wired `assertPinsForConsumer(...)` at the top of `extract-hospices-wales.mjs`,
+  `extract-hospices-ni.mjs` and `merge-hospices.mjs`, before parsing. All three
+  still run clean and their generated outputs are byte-identical (deterministic).
+- `merge-hospices.mjs` reads the generated `hospices-{ni,wales}.json`, so it
+  verifies the raw pins that back those inputs (RQIA xlsx + five Wales pages),
+  catching a tampered source before merge consumes its derived output.
+- Documented in `docs/MAINTENANCE.md` §"Provenance pins (G-07a)": a legitimately
+  re-fetched source must update its digest in `data-raw/pins.json` AND
+  `data/README.md` or the build hard-fails — intended behaviour.
+- `data/README.md` prose left as-is (rendering it from pins is #9 / G-07b).
+
+### Tamper-test evidence (issue #8)
+
+- Scratch-copy test: flipping one byte of a copy of
+  `nhs-wales-hospices-2026-11-north-wales.html` changed its SHA-256 and
+  `verify-pin.mjs --pins <tampered>` exited 1 with actual vs expected digests.
+  The committed file was never modified (digest identical before/after).
+- End-to-end: temporarily tampering the committed Wales page made
+  `extract-hospices-wales.mjs` hard-fail (exit 1) at the pin gate; the file was
+  restored with `git checkout --` and its digest verified unchanged.
+- `tests/verify-pin.test.mjs` (8 tests) covers: pins.json shape, every digest
+  matching the committed bytes, all-ok over the real set, tamper-fails (scratch
+  temp dir), absent-skipped, no-digest-fails, independent-hash agreement, and
+  per-consumer selection. All 8 pass.
+
+### Gate results on this branch (2026-12-05)
+
+- `npx tsc -b` — exit 0.
+- `npm test` — **72 tests, 71 pass, 1 fail**; the single failure is the
+  documented crawl-log completeness seam (204/208), unchanged. The 8 new
+  verify-pin tests pass.
+- `npm run check:layout` — OK.
+- `npm run build` — exit 0; prerender emitted 218 files (208 hospice pages).
+- `node scripts/validate-tessellation.mjs` — exit 0 (risk-accepted waivers
+  unchanged).
+
+### Out of scope (explicitly not touched)
+
+- Issue #11 (crawl resume — owner decision; the crawl was NOT run).
+- Issue #10 (dependency upgrades), #12–#15 (owner decisions), #9 (pin-table
+  rendering, deferred until #8 lands), #4, #16, #17.

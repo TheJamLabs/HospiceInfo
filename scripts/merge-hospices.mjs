@@ -33,6 +33,14 @@
 
 import fs from 'node:fs';
 import { CATCHMENTS } from './catchment-map.mjs';
+import { assertPinsForConsumer } from './verify-pin.mjs';
+
+// Provenance gate (G-07a): merge reads the generated hospices-{ni,wales}.json,
+// which are derived from pinned raw inputs (the RQIA xlsx and the five NHS
+// Wales regional pages). Verify those raw pins here too, so a tampered source
+// is caught before merge consumes its derived output. Absent raws are skipped
+// (the extracts already tolerate a zero-set placeholder).
+assertPinsForConsumer('merge-hospices');
 
 const SOURCES = {
   en: 'CQC register (data-raw/cqc-directory-2026-10.csv, produced 14 Oct 2026)',
