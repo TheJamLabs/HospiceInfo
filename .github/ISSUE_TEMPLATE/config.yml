@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Repo rules and gate chain
+    url: https://github.com/TheJamLabs/HospiceInfo/blob/main/AGENTS.md
+    about: Read AGENTS.md before filing or picking up a work-list item.
+  - name: Maintenance and data procedures
+    url: https://github.com/TheJamLabs/HospiceInfo/blob/main/docs/MAINTENANCE.md
+    about: Data provenance, pin updates, and the pre-publish gate chain.

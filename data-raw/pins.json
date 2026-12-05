@@ -1,0 +1,35 @@
+{
+  "$comment": "Provenance pins enforced by scripts/verify-pin.mjs (G-07a). Minimal first pass: ONLY the raw inputs the consumer scripts actually parse. Digests are SHA-256, transcribed from the pin table in data/README.md and verified against the committed files. A legitimately re-fetched source must update its digest here or the build hard-fails (docs/MAINTENANCE.md). data/README.md remains hand-maintained; rendering its pin table from this file is deferred (G-07b).",
+  "pins": [
+    {
+      "file": "data-raw/nhs-wales-hospices-2026-11-north-wales.html",
+      "sha256": "38d610ab2be9f44d8783dce1426c45192100afbe926c6c1aa0c6733f76722793",
+      "consumers": ["extract-hospices-wales", "merge-hospices"]
+    },
+    {
+      "file": "data-raw/nhs-wales-hospices-2026-11-mid-and-west-wales.html",
+      "sha256": "1b0076573a4d669495d774d805e6c26861b38296436936ed7712aaa2eee8c040",
+      "consumers": ["extract-hospices-wales", "merge-hospices"]
+    },
+    {
+      "file": "data-raw/nhs-wales-hospices-2026-11-south-wales-west.html",
+      "sha256": "b9efe1ceb37a241893c9ac5739c7ca7d8a1040afd90a978dbb8dd2f8abe66bb1",
+      "consumers": ["extract-hospices-wales", "merge-hospices"]
+    },
+    {
+      "file": "data-raw/nhs-wales-hospices-2026-11-south-wales-central.html",
+      "sha256": "1b77130a5ad5a3f490fadc83f3b5e05ffb908959f80f6fec1c9619d77708dd4f",
+      "consumers": ["extract-hospices-wales", "merge-hospices"]
+    },
+    {
+      "file": "data-raw/nhs-wales-hospices-2026-11-south-wales-east.html",
+      "sha256": "24694d6b6d1bc878abbbe51bf332b05d6818dd62dd7ffee3be83f835fe2372e9",
+      "consumers": ["extract-hospices-wales", "merge-hospices"]
+    },
+    {
+      "file": "data-raw/rqia-regulated-services-2026-06.xlsx",
+      "sha256": "3a977f293061fd7f245781e4b11f1751212b7d67852716bb019a7cb4966dfca7",
+      "consumers": ["extract-hospices-ni", "merge-hospices"]
+    }
+  ]
+}

@@ -89,6 +89,39 @@ outbound connections beyond OSM tiles and the user's own mail client.
 The extract scripts exit 0 on success and log the register header;
 Nominatim backs off on 429/503, so a fresh run is safe to leave unattended.
 
+### Provenance pins (G-07a)
+
+Browser-downloaded raw inputs carry a SHA-256 provenance pin. The digests are
+recorded in two places that must agree:
+
+- [`data/README.md`](data/README.md) — the human-readable pin table (source,
+  fetch date, digest).
+- [`data-raw/pins.json`](../data-raw/pins.json) — the machine-readable pins the
+  consuming scripts actually enforce (minimal first pass: only the raw inputs
+  `extract-hospices-wales.mjs`, `extract-hospices-ni.mjs` and
+  `merge-hospices.mjs` parse).
+
+`scripts/verify-pin.mjs` enforces them: each consumer script calls
+`assertPinsForConsumer(...)` at the top, before parsing, and a file whose bytes
+do not match its recorded digest **hard-fails the build (exit 1)**. An *absent*
+file is skipped, not failed, so the extractors' documented zero-set tolerance
+(a missing source yields a `[]` placeholder) still applies.
+
+**A legitimately re-fetched source must update its pin or the build hard-fails —
+that is the intended behaviour.** When you re-fetch a pinned raw input:
+
+1. Save the new file to its `data-raw/` path.
+2. Compute its digest: `sha256sum data-raw/<file>`.
+3. Update the digest in **both** `data-raw/pins.json` and the pin table in
+   `data/README.md` (the two must agree; `data/README.md` is still
+   hand-maintained — rendering it from `pins.json` is deferred, G-07b).
+4. Re-run the consumer script; the pin check passes and the extract proceeds.
+
+Until the pin is updated, the consumer script exits 1 and prints the actual vs
+expected digest — a swapped or corrupted input never parses. You can check all
+pins at once with `node scripts/verify-pin.mjs`, or one consumer's pins with
+`node scripts/verify-pin.mjs --consumer extract-hospices-ni`.
+
 4. **Charity-shop crawl — resume the un-resumed Cycle 10 rows.** The per-site
    log `data-raw/shop-crawl-log.json` holds 204 of the 208 in-scope hospice
    rows; the last 4 — Rossendale, Bolton, Halton Haven and Dr Kershaw's, the

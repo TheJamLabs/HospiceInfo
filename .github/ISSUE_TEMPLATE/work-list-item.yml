@@ -1,0 +1,95 @@
+name: Work-list item
+description: A unit of work from the standards-gap work list (QWEN.md contract). One item per issue.
+title: "[W#][G-xx] "
+labels: ["type:task", "gap", "onboarding"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One work-list item per issue, per the `QWEN.md` work-list contract.
+        Every field below is required so the item is actionable without
+        re-reading the onboarding artifacts. See `AGENTS.md` for the gate chain
+        and repo rules that apply to every item.
+
+  - type: input
+    id: gap-id
+    attributes:
+      label: Gap id
+      description: The standards gap this item closes (e.g. `G-07`, `G-11`).
+      placeholder: "G-07"
+    validations:
+      required: true
+
+  - type: input
+    id: work-item-id
+    attributes:
+      label: Work-item id
+      description: The work-list item id from the onboarding work list (e.g. `W8`, `W11`).
+      placeholder: "W8"
+    validations:
+      required: true
+
+  - type: input
+    id: standard-rule
+    attributes:
+      label: Standard rule
+      description: The house or repo standard this item enforces, cited (e.g. supply-chain integrity; `docs/MAINTENANCE.md` derived-counts rule).
+      placeholder: "house: supply-chain integrity"
+    validations:
+      required: true
+
+  - type: textarea
+    id: files
+    attributes:
+      label: Files
+      description: The files this item creates, modifies, or deletes (paths, one per line).
+      placeholder: |
+        scripts/verify-pin.mjs
+        data-raw/pins.json
+        docs/MAINTENANCE.md
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: How we know the item is done. One criterion per line; each must be checkable.
+      placeholder: |
+        verify-pin.mjs exits 1 on a digest mismatch
+        the three consumer scripts call it before parsing
+        pins.json holds only the pins the scripts consume
+    validations:
+      required: true
+
+  - type: input
+    id: prereq
+    attributes:
+      label: Prerequisite
+      description: What must land first (issue number or "none").
+      placeholder: "none"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: effort
+    attributes:
+      label: Effort
+      description: Size estimate for the item.
+      options:
+        - S
+        - M
+        - L
+    validations:
+      required: true
+
+  - type: dropdown
+    id: owner-gate
+    attributes:
+      label: Owner gate
+      description: Does this item need the repo owner (James) to decide or supply input before it can start?
+      options:
+        - "No — agent-actionable"
+        - "Yes — owner decision required (apply the `owner` label)"
+    validations:
+      required: true
