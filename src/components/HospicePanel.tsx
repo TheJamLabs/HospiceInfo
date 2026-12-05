@@ -25,6 +25,9 @@ interface Props {
   shops: Shop[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  // Shop search results frame the shop's own point on the map (App wires
+  // this to selectShop); plain onSelect frames the hospice instead.
+  onSelectShop: (hospiceId: string, shopId: string) => void;
   query: string;
   onQuery: (q: string) => void;
   nation: NationFilter;
@@ -40,6 +43,7 @@ export default function HospicePanel({
   shops,
   selectedId,
   onSelect,
+  onSelectShop,
   query,
   onQuery,
   nation,
@@ -196,7 +200,7 @@ export default function HospicePanel({
                 key={s.id}
                 type="button"
                 className="panel-item"
-                onClick={() => onSelect(s.hospiceId)}
+                onClick={() => onSelectShop(s.hospiceId, s.id)}
               >
                 <span className="me-1">
                   <span className="d-block fw-semibold">{s.name}</span>

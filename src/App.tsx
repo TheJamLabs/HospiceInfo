@@ -22,6 +22,10 @@ export default function App() {
   const { data: shops, error: shopsError } = useAppData<Shop[]>('/data/shops.json');
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Set when a search result for a shop is picked, so the map frames the
+  // shop's own point (FitToSelection) rather than the hospice centroid.
+  // Cleared on any other selection so a later hospice pick reframes.
+  const [focusShopId, setFocusShopId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [showShops, setShowShops] = useState(false);
   // ADR-0025: first load shows only catchments — shops and GPs start
@@ -43,6 +47,14 @@ export default function App() {
       // mobile disclosure in the same step as the sheet.
       setStartHereMobileOpen(false);
     }
+    // Any plain selection clears a previous shop focus; the shop search
+    // handler sets it again right after.
+    setFocusShopId(null);
+  };
+  // A shop search result selects its hospice AND frames the shop's own point.
+  const selectShop = (hospiceId: string, shopId: string) => {
+    select(hospiceId);
+    setFocusShopId(shopId);
   };
   // wm W11: the start-here landing card is open on first load; dismissing it
   // leaves a "Start here" pill in the panel header to re-open it.
@@ -230,6 +242,7 @@ export default function App() {
             shops={kindShops}
             selectedId={selectedId}
             onSelect={select}
+            onSelectShop={selectShop}
             query={query}
             onQuery={setQuery}
             nation={nation}
@@ -304,6 +317,7 @@ export default function App() {
           selectedId={selectedId}
           onSelect={select}
           nation={nation}
+          focusShopId={focusShopId}
         />
         <Methodology hospices={hospices} practices={practices} catchments={catchments} shops={shops} />
         </div>

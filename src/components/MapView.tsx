@@ -13,6 +13,7 @@ import {
 import L from 'leaflet';
 import type { Hospice, Practice, Catchment, Shop } from '../lib/types';
 import type { NationFilter } from './HospicePanel';
+import { nationBounds, selectionBounds, shopBounds, type Bounds } from '../lib/mapBounds';
 import { feedbackMailto, type FeedbackPoint } from '../lib/feedback';
 
 interface Props {
@@ -25,16 +26,10 @@ interface Props {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   nation: NationFilter;
+  // Set when the user picked a shop from the search results; the map frames
+  // the shop's own point, not the hospice it belongs to.
+  focusShopId?: string | null;
 }
-
-// Per-nation viewports (ADR-0001 UK default; Wales corrected to its actual extent).
-const NATION_BOUNDS: Record<NationFilter, [[number, number], [number, number]]> = {
-  all: [[49.5, -9.5], [61.5, 2.0]],
-  en: [[49.9, -4.6], [55.9, 1.8]],
-  sc: [[54.6, -8.0], [59.0, -1.0]],
-  ni: [[54.0, -8.2], [55.7, -5.3]],
-  wales: [[51.4, -5.3], [53.4, -2.7]],
-};
 
 // The "Disagree with this data?" link on map points (pm 4.3: mailto only,
 // prefilled with the point's identifying details).
@@ -46,13 +41,19 @@ function DisagreeLink({ point }: { point: FeedbackPoint }) {
   );
 }
 
-// Refits the viewport when the nation filter changes (and on mount).
-function FitToNation({ nation }: { nation: NationFilter }) {
+// Refits the viewport when the nation filter changes (and on mount). Bounds
+// are derived from the data (src/lib/mapBounds.ts) — the old hardcoded
+// per-nation guesses could centre the initial view over the sea.
+function FitToNation({ nation, hospices, catchments }: {
+  nation: NationFilter;
+  hospices: Hospice[];
+  catchments: Catchment[];
+}) {
   const map = useMap();
   useEffect(() => {
-    const [sw, ne] = NATION_BOUNDS[nation];
+    const { sw, ne } = nationBounds(nation, hospices, catchments);
     map.fitBounds(L.latLngBounds(sw, ne), { padding: [10, 10] });
-  }, [nation, map]);
+  }, [nation, map, hospices, catchments]);
   return null;
 }
 
@@ -74,25 +75,22 @@ function ContainerResizeInvalidator() {
   return null;
 }
 
-// Fits the map to the selected catchment/hospice when it changes.
-function FitToSelection({ selectedId, catchments, hospices }: {
+// Fits the map to the selected catchment/hospice, or to the focused shop,
+// when either changes. Bounds come from src/lib/mapBounds.ts; when neither
+// yields bounds the view is left alone (never guess).
+function FitToSelection({ selectedId, focusShopId, catchments, hospices, shops }: {
   selectedId: string | null;
+  focusShopId?: string | null;
   catchments: Catchment[];
   hospices: Hospice[];
+  shops: Shop[];
 }) {
   const map = useMap();
   const target = useMemo(() => {
-    if (!selectedId) return null;
-    const c = catchments.find((x) => x.hospiceId === selectedId);
-    if (c?.polygons?.length) {
-      const pts = c.polygons.flat();
-      if (pts.length) return L.latLngBounds(pts.map((p) => [p.lat, p.lon] as [number, number]));
-    }
-    const h = hospices.find((x) => x.id === selectedId);
-    if (h && h.lat != null && h.lon != null)
-      return L.latLngBounds([[h.lat, h.lon] as [number, number], [h.lat, h.lon] as [number, number]]).pad(0.3);
-    return null;
-  }, [selectedId, catchments, hospices]);
+    // A shop search result wins: frame the shop the user actually picked.
+    const toBounds = (b: Bounds | null) => (b ? L.latLngBounds(b.sw, b.ne) : null);
+    return toBounds(shopBounds(focusShopId ?? null, shops)) ?? toBounds(selectionBounds(selectedId, catchments, hospices));
+  }, [selectedId, focusShopId, catchments, hospices, shops]);
 
   useEffect(() => {
     if (target) map.fitBounds(target, { padding: [40, 40] });
@@ -266,7 +264,7 @@ function PracticeLayer({ practices, hospiceById, selectedId, onSelect, nation }:
   );
 }
 
-export default function MapView({ hospices, practices, catchments, shops, showShops, showGps, selectedId, onSelect, nation }: Props) {
+export default function MapView({ hospices, practices, catchments, shops, showShops, showGps, selectedId, onSelect, nation, focusShopId }: Props) {
   const visiblePractices = useMemo(
     () => (showGps ? practices.filter((p) => p.lat != null && p.lon != null) : []),
     [practices, showGps]
@@ -282,6 +280,15 @@ export default function MapView({ hospices, practices, catchments, shops, showSh
   }, [hospices]);
   const visibleShops = useMemo(() => (showShops ? shops : []), [shops, showShops]);
   const nationDim = (n: string) => nation !== 'all' && n !== nation;
+
+  // Initial centre derived from the data (was a hardcoded [55.0, -3.5], which
+  // sits over the Solway Firth — the user-reported "loads in the middle of
+  // the sea"). MapContainer only reads this at mount; FitToNation then fits
+  // the full nation extent once the map is live.
+  const initialCenter = useMemo(() => {
+    const { sw, ne } = nationBounds('all', hospices, catchments);
+    return [(sw[0] + ne[0]) / 2, (sw[1] + ne[1]) / 2] as [number, number];
+  }, [hospices, catchments]);
 
   // Shared divIcons, one per colour (created once, not per render); per-marker
   // opacity is applied to the marker element itself so the icons stay pristine.
@@ -326,10 +333,10 @@ export default function MapView({ hospices, practices, catchments, shops, showSh
       // pm 2.1: canvas renderer — the ~9.5k practice markers would make the SVG
       // renderer unusable (it draws every CircleMarker as a DOM node).
       preferCanvas={true}
-      // pm 2.2: start from a sensible centre; FitToNation immediately
+      // pm 2.2: start from the data-derived centre; FitToNation immediately
       // fitBounds() to the nation extent on mount, so the map is never seen
       // panning from a data-derived corner.
-      center={[55.0, -3.5]}
+      center={initialCenter}
       zoom={6}
       className="app-map-canvas"
       zoomControl={true}
@@ -338,8 +345,14 @@ export default function MapView({ hospices, practices, catchments, shops, showSh
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      <FitToNation nation={nation} />
-      <FitToSelection selectedId={selectedId} catchments={catchments} hospices={hospices} />
+      <FitToNation nation={nation} hospices={hospices} catchments={catchments} />
+      <FitToSelection
+        selectedId={selectedId}
+        focusShopId={focusShopId}
+        catchments={catchments}
+        hospices={hospices}
+        shops={shops}
+      />
       <ContainerResizeInvalidator />
 
       {/* catchment areas (Voronoi-derived; adjacent areas share an edge) */}
