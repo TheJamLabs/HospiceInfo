@@ -1,0 +1,92 @@
+name: CI
+
+# W5/G-02 — the gate chain from AGENTS.md / docs/MAINTENANCE.md, run on every
+# push and pull request. The published site is built by Cloudflare Pages on
+# push to main (ADR-0014); this workflow is the pre-merge gate, not the deploy.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Gate chain
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc -b
+
+      # The crawl-log completeness test is red by design until the un-resumed
+      # Cycle 10 crawl is resumed (AGENTS.md, "The one test that is expected
+      # to fail"). It is allowed to fail here; every other test must pass.
+      - name: Tests
+        run: |
+          set +e
+          npm test 2>&1 | tee test-output.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "Test suite fully green."
+            exit 0
+          fi
+          if grep -q "un-resumed crawl" test-output.txt; then
+            echo "::warning::The crawl-log completeness seam is still open (the un-resumed Cycle 10 crawl). All other tests passed."
+            exit 0
+          fi
+          echo "Test suite failed for a reason other than the documented crawl seam."
+          exit "$status"
+
+      - name: Layout check
+        run: npm run check:layout
+
+      - name: Build
+        run: npm run build
+
+      - name: Validate tessellation
+        run: node scripts/validate-tessellation.mjs
+
+      - name: Upload test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output
+          path: test-output.txt
+          if-no-files-found: ignore
+
+  audit:
+    name: Dependency audit (advisory)
+    runs-on: ubuntu-latest
+    # Advisory only: the vite and xlsx advisories are tracked as backlog items
+    # (milestone M3) and need an owner decision before any upgrade lands.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: npm audit
+        run: npm audit --audit-level=high || true

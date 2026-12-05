@@ -23,7 +23,7 @@ import { inflateSync } from 'node:zlib';
 import { normalisePostcode, normaliseShopKey } from './shop-normalise.mjs';
 
 const UA = 'HospiceInfoproto/0.1 (hospice shop list research; contact: james)';
-const PACE_MS = 1100;
+let PACE_MS = 1100;
 const REQUEST_TIMEOUT_MS = 20000;
 const LOG_PATH = 'data-raw/shop-crawl-log.json';
 const HOSPICES_PATH = 'data-raw/hospices-all.json';
@@ -161,6 +161,14 @@ async function fetchText(url) {
 async function getPaced(url) {
   await sleep(PACE_MS);
   return fetchText(url);
+}
+
+// Test seam (F-1 suite): PACE_MS = 0 disables the ~1 req/s pacing so the
+// transport-failure tests run in milliseconds. The crawl script is
+// import-guarded (isMain), so tests can stub global fetch and call the
+// exported phase functions directly.
+export function setPaceMs(ms) {
+  PACE_MS = ms;
 }
 
 function discoveryPool(all) {
@@ -595,7 +603,7 @@ export function appendShopEntries(raw, entries) {
 // One crawl row for a discovery-found hospice. Returns { unwritten } only on
 // transient transport failures (F-1); every other result is a terminal data
 // outcome and the row is written by the caller.
-async function crawlRow(h, website, discoverySource, { runKeys }) {
+export async function crawlRow(h, website, discoverySource, { runKeys }) {
   const row = {
     hospiceId: h.id,
     nation: h.nation,
@@ -745,7 +753,7 @@ async function crawlRow(h, website, discoverySource, { runKeys }) {
 // 'source' URLs live under (same locator as the crawl phase). Outcomes:
 // ok / blocked / not-found (plus the shared robots fail-safe and F-1
 // unwritten on transient transport).
-async function confirmRow(h) {
+export async function confirmRow(h) {
   const row = {
     hospiceId: h.id,
     nation: h.nation,

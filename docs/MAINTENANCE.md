@@ -9,7 +9,7 @@ Cycle 5 (2026-11-08) — data landing: Scotland +2 (PalliativeCare Scotland
 directory append, `sc-pcs-30/58`, ADR-0032), Wales verified-negative 0
 final (ADR-0020), 192 hospices (en 152, sc 34, ni 6, wales 0).
 Current snapshot (post-Cycle 9, 2026-11-15): 208 hospices (en 152, sc 33,
-ni 6, wales 17), 138 shops, 11,014 practices.
+ni 6, wales 17), 140 shops, 11,014 practices.
 
 ## What you'll see
 
@@ -32,8 +32,8 @@ card via a pill; unknown routes default to the landing card.
 
 ## Quick start
 
-Requires Node 18+ (tested on Node 22). The app is a static single-page app;
-no server required.
+Requires Node 24 (`package.json` `engines`; CI runs Node 24). The app is a
+static single-page app; no server required.
 
 ```bat
 npm install      :: once, per machine
@@ -89,6 +89,26 @@ outbound connections beyond OSM tiles and the user's own mail client.
 The extract scripts exit 0 on success and log the register header;
 Nominatim backs off on 429/503, so a fresh run is safe to leave unattended.
 
+4. **Charity-shop crawl — resume the un-resumed Cycle 10 rows.** The per-site
+   log `data-raw/shop-crawl-log.json` holds 204 of the 208 in-scope hospice
+   rows; the last 4 — Rossendale, Bolton, Halton Haven and Dr Kershaw's, the
+   four hospice websites the 2026-10-15 field pass recorded as unreachable —
+   are unwritten by design: the robots check never reached those hosts from
+   the crawl's network (ADR-0045, F-1). This is a documented seam, not a
+   regression: `tests/crawl-log.test.mjs` reports the gap and stays red until
+   it closes.
+   To resume, from a network that can reach those hosts:
+
+   ```bash
+   node scripts/crawl-hospice-shops.mjs confirm   # writes the 4 missing rows
+   node scripts/geocode-shops.mjs                 # new shop keys only
+   node scripts/crawl-hospice-shops.mjs confirm   # no-network sync, now complete
+   npm run build-data && npm test && npx tsc -b
+   ```
+
+   Then refresh the count lines in `README.md`, `data/README.md` and this file
+   — `tests/doc-counts.test.mjs` fails until they match the data.
+
 ## Pre-publish gates
 
 The pre-launch gates table tracks the final checks before publish. Each gate
@@ -97,7 +117,7 @@ first live deploy. See [.agents/ops.md](.agents/ops.md) for the full Cycle 3 gat
 
 | Gate | Item | Owner | Acceptance |
 |---|---|---|---|
-| C3-1 | Build chain | `npm run build` | exit 0; log ends `emitted 171 files (161 hospice pages)` — see note ¹ |
+| C3-1 | Build chain | `npm run build` | exit 0; log ends `emitted 218 files (208 hospice pages)` — derived, see note ¹ |
 | C3-2 | Emitted file counts | Node walk of `dist/` | 216 `.html` (1 index + 6 info + 208 hospice + 1 404), 231 physical files total (218 emitted + 13 Vite outputs) |
 | C3-3 | Boot-script balance | 648 `<script` / 648 `</script>` | 648 / 648, 0 mismatching (3 per page) |
 | C3-4 | Sitemap | `dist/sitemap.xml` | 215 `<loc>` entries (208 hospice pages + 7 others), 0 `<lastmod>` |
@@ -111,9 +131,10 @@ first live deploy. See [.agents/ops.md](.agents/ops.md) for the full Cycle 3 gat
 Counts above reflect the 2026-11-15 snapshot (208 hospices), build-verified
 2026-11-17. Carried observations:
 
-1. ¹ The `171` in C3-1's emitted line is a stale hard-coded literal in
-   `scripts/prerender.mjs` (line 267) — real emission is 218 files (216
-   shells + `sitemap.xml` + `robots.txt`); code fix pending.
+1. ¹ The emitted-file count in C3-1 is derived in `scripts/prerender.mjs`
+   (index + 6 info pages + one page per hospice + 404 + `sitemap.xml` +
+   `robots.txt`), so it tracks the register instead of drifting. Real
+   emission is 218 files (216 shells + `sitemap.xml` + `robots.txt`).
 2. ² C3-6's byte-identity is flaky on the owner's host (Node 26): esbuild
    minifier identifier renaming is non-deterministic — content-identical
    bundles ship with different mangled names and asset hashes. Verify the
@@ -293,12 +314,15 @@ publish. The site renders the log at `#corrections` (page-local fetch only).
 - `hospices: 208 (unplaced: 0)` and the per-nation counts in the modal
   (en 152, sc 33, ni 6, wales 17).
 - `unassigned: 12` — see `data/README.md`; do not chase them in the geocoder.
-- `shops: 138, unresolved ids: 0`.
+- `shops: 140, unresolved ids: 0`.
 - SHA-256 of the four `public/data/*.json` identical across two builds.
 - Validator: 100% coverage, 0 slivers; 1 empty cell (ni-r5) is a known,
   accepted quirk.
 - `npm run check:layout` exits 0 (styles.css keeps exactly 3
   `flex-direction`).
+- `npm test` reports the crawl seam: the completeness test names the 4
+  un-resumed Cycle 10 rows and fails until they are crawled
+  (see *Updating data* step 4). Every other test passes.
 
 ## Cycle 4 (2026-10-30) — BEACON ops runbook
 
@@ -411,7 +435,7 @@ deploy & rollback story above all carry over unchanged.
 
 **Definition of healthy** (ops.md §7.4, Cycle 8 values): 208 hospices
 (unplaced 0); 178 catchment cells; 100.00% coverage, 0 slivers, 1 empty
-cell (ni-r5), pairwise overlap 0.0060 deg²; 138 shops (unresolved 0);
+cell (ni-r5), pairwise overlap 0.0060 deg²; 140 shops (unresolved 0);
 11,014 practices (11,002 geocoded, 12 unplaced = 9 BT + 3 non-BT);
 20 curated rows.
 
@@ -461,10 +485,11 @@ npm run build
 diff -rq /tmp/dist-a dist   # expect: empty output = byte-identical
 ```
 
-Expected: `npm test` 23/23; `check-map-layout: OK`; both builds exit 0 (231
-dist files, 216 prerendered shells); empty diff — a non-empty diff stops
-the push only if the divergence is real content drift, not the
-minified-name renaming in note ² above.
+Expected: `npm test` green apart from the crawl-log completeness seam (see
+*Updating data* step 4 — the count is derived, so it is never typed here);
+`check-map-layout: OK`; both builds exit 0 (231 dist files, 216 prerendered
+shells); empty diff — a non-empty diff stops the push only if the divergence
+is real content drift, not the minified-name renaming in note ² above.
 
 **Post-publish verification**
 
@@ -524,7 +549,7 @@ excludes it (ops-cycle7.md §5).
 
 ```bash
 npx tsc -b
-npm test                                   # node --test, expect 26/26
+npm test                                   # node --test; green apart from the crawl seam
 npm run check:layout                       # flex-direction strict set
 npm run build                              # tsc -b && vite build && prerender
 node scripts/prerender.mjs && cp -r dist .tmp/opsc9-a

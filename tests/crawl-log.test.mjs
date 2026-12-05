@@ -4,9 +4,29 @@
 // Pre-crawl: the file is absent and this suite passes trivially (G0).
 // Post-crawl (W14): the same suite validates the real log — meta header,
 // the 8-value outcome vocabulary, row fields, the confirm-row and
-// committed-row invariants, and one row per in-scope hospice (208).
+// committed-row invariants, and one row per in-scope hospice. The expected
+// row count is DERIVED from data-raw/hospices-all.json (.length), never a
+// hand-maintained literal (house rule: counts are derived, not typed).
 // The suite also proves the validator flags violations using one synthetic
 // malformed row (green only if the violations are reported).
+//
+// Seam disposition (issue #1 / G-01, 2026-12-04): the completeness test
+// below is the only test that stays red until the crawl resume lands
+// (issue #11, milestone 4 — owner decision). The log holds 204 rows; the
+// register holds 208. The 4 missing rows are the un-resumed crawl — the
+// robots.txt fail-safe never reached those hosts from the crawl's network
+// (F-1: a transport failure leaves the row UNWRITTEN, never terminal).
+// The ids are en-1-122650868 (Rossendale), en-1-106965965 (Bolton),
+// en-1-134598723 (Halton Haven), en-1-123327578 (Dr Kershaw's) — the four
+// hospice websites the 2026-10-15 field pass already recorded as
+// unreachable (.agents/qa.md:433). This is a documented, risk-accepted
+// seam (.agents/qa.md:424; .agents/ops-cycle10.md §7), NOT a regression:
+// the test fails on genuine drift AND on the seam, which is the point —
+// the suite is red until the resume writes the 4 rows (208/208 → green).
+// The failure message names the unwritten ids and the resume command, so
+// the seam is visible in every red run, not just in this comment.
+// Resume: node scripts/crawl-hospice-shops.mjs confirm from a network that
+// can reach those hosts → 208 rows → suite green. Rows are never deleted.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -148,14 +168,27 @@ test('pre-crawl: absent log file is a valid state', () => {
   }
 });
 
-test('post-crawl completeness: exactly one row per in-scope hospice (208 from hospices-all.json)', () => {
+test('post-crawl completeness: exactly one row per in-scope hospice (derived from hospices-all.json)', () => {
   if (!existsSync(LOG_PATH)) return; // pre-crawl: nothing to count
   const doc = JSON.parse(readFileSync(LOG_PATH, 'utf8'));
   const all = JSON.parse(
     readFileSync(join(__dirname, '..', 'data-raw', 'hospices-all.json'), 'utf8')
   );
   const ids = new Set(doc.entries.map((r) => r.hospiceId));
-  assert.equal(doc.entries.length, all.length, `expected ${all.length} rows, got ${doc.entries.length}`);
+  const unwritten = all.filter((h) => !ids.has(h.id));
+
+  // Seam visibility (issue #1 / G-01): the gap is reported by id, so the
+  // failure message names exactly which rows the resume must write instead of
+  // only a count. Rows are never deleted; the seam closes by crawling them.
+  assert.equal(
+    doc.entries.length,
+    all.length,
+    `expected ${all.length} rows (derived from hospices-all.json), got ${doc.entries.length}` +
+      ` — ${unwritten.length} row(s) unwritten by the un-resumed crawl: ` +
+      unwritten.map((h) => `${h.id} (${h.name})`).join(', ') +
+      `. Resume: node scripts/crawl-hospice-shops.mjs confirm from a network ` +
+      `that can reach those hosts (AGENTS.md, "The one test that is expected to fail").`
+  );
   for (const h of all) assert.ok(ids.has(h.id), `hospice ${h.id} has no crawl-log row`);
   assert.equal(ids.size, new Set(all.map((h) => h.id)).size, 'duplicate rows for one hospice');
 });

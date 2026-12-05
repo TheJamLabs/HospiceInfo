@@ -3011,3 +3011,124 @@ Stage 2B skipped: no visual surface (data tooling + committed data only).
    case; the geocoder keys on the same field, so they do — keep the
    crawl emitting postcodes normalised consistently (research to
    confirm variants).
+
+---
+
+# Onboarding run — 2026-12-04 (Engineering Lead, `/onboard-project`)
+
+> Append-only closeout section. This run is **read-only on production code**:
+> no app code edited, no code committed, no deploys. The only writes are the
+> `.agents/*-onboarding.md` artifacts, this ledger section, the Hindsight bank
+> `coding-agent::HospiceInfo`, and GitHub backlog objects on
+> `TheJamLabs/HospiceInfo`.
+
+## Assessment
+
+- **Repo:** `TheJamLabs/HospiceInfo`, default branch `main` @ `32b2eee`
+  (= `origin/main`; only branch).
+- **Verdict:** the repo is **substantially built and internally consistent**
+  (Cycle 10 landed; QA PASS 0 Blocking; security PASS 0 Blocking) but carries
+  **14 standards gaps** (G-01…G-14) against the house standard. None are
+  product defects; all are hygiene / currency / discipline gaps.
+- **Headline gaps:** (1) test suite correctly red at HEAD —
+  `tests/crawl-log.test.mjs` hard-codes 208 vs 204 actual crawl-log rows (the 4
+  missing are the un-resumed crawl, a documented seam, not a regression);
+  (2) no CI; (3) open dependency advisories (vite high → fixable via 6.4.x;
+  xlsx high ×2, build-time-only, no npm fix); (4) stale count literals in docs
+  and one script; (5) provenance pins enforced by no script; (6) no `AGENTS.md`,
+  no lint decision, no topics/homepageUrl/LICENSE/issue-template; (7) 5 owner
+  decisions open.
+
+## Artifacts written (this run)
+
+| Artifact | Purpose |
+|---|---|
+| `.agents/research-onboarding.md` | as-built assessment + 14-gap audit, with cited evidence |
+| `.agents/architecture-onboarding.md` | target-state shape per gap, ordering, alternatives, risks |
+| `.agents/review-onboarding.md` | challenge to research+architecture; verdict **PASS, 0 Blocking**, 4 risk-accepted, 2 corrections (both folded into Stage 4; no rework round consumed) |
+| `.agents/requirements-onboarding.md` | exhaustive work list (17 items), 5 milestones, 9 user stories, acceptance criteria, issue-number record |
+| `.agents/hindsight-onboarding.md` | bank status, reconciliation, retained memories |
+| `.agents/pipeline.md` (this section) | ledger closeout |
+
+## Hindsight bank
+
+- Bank `coding-agent::HospiceInfo` **confirmed** (matches the repo's own
+  `.agents/hindsight.md` id); existed with 6 pages (last touched 2026-11-18).
+- **2 memories retained** this run: the onboarding assessment outcome and the
+  as-built facts — closing the Cycle-10 coverage gap. Stale-entry cleanup tracked
+  as backlog item W17 (no curated page overwritten).
+
+## GitHub backlog (github-workflow stage)
+
+- **Label schema:** 16 labels created (`type:task`, `type:decision`, `gap`,
+  `onboarding`, `tests`, `ci`, `dependencies`, `security`, `hygiene`, `backlog`,
+  `memory`, `owner`, `P1`, `P2`, `P3`; `documentation` pre-existing).
+- **Milestones:** M1 hygiene & visibility, M2 green & guarded, M3 dependency
+  health, M4 owner decisions, M5 memory & ledger (numbers 1–5).
+- **Issues:** 17 filed (#1–#17), one per work-list item, each labelled and
+  milestone-bound. Verified `open_issues_count = 17`; milestone counts 7/2/1/5/2.
+  Issue numbers recorded back in `.agents/requirements-onboarding.md` §5.
+
+## Suggested next step
+
+Land **W2 (`AGENTS.md`)** and **W1 (derived test assertion)** first — they are
+S-effort, unblocked, and make the rest of the standard self-enforcing — then
+**W5 (CI)** so the dependency upgrade (W10) is proven by CI. The five owner
+decisions (W12–W16, milestone 4) are the only items that cannot proceed without
+James.
+
+---
+
+# Milestone-1 implementation run — 2026-12-04 (issues #1, #2, #3, #5, #6)
+
+> Append-only section. Scope: the five M1 issues from the onboarding backlog
+> (`.agents/requirements-onboarding.md` §5). Branch
+> `openhands/b10a65b7-3efa-4277-b5e4-d3390c541468`, PR against `main`.
+> Dependencies are NOT upgraded (W10 / issue #10, milestone M3, out of scope);
+> the five owner decisions (#11–#15) are untouched.
+
+## Per-issue outcomes
+
+| Issue | Item | Status | Evidence |
+|---|---|---|---|
+| #1 | W1/G-01 derived crawl-log assertion | **done** | `tests/crawl-log.test.mjs`: expected count derived from `hospices-all.json` `.length`; failure message names the 4 unwritten ids + resume command; drift proof (scratch copy, removed row → red with the 5th id named, restored clean); F-1 transport-failure suite `tests/transport-failure.test.mjs` added (6 tests, green) |
+| #2 | W2/G-08 AGENTS.md | **done** | root `AGENTS.md`: gate chain, Node 24, derived-counts rule, zero-network invariant, ADR pointer, crawl resume procedure, append-only rule, pointers to `QWEN.md` + `.agents/pipeline.md` |
+| #3 | W3/G-05 stale literals + derived-count test | **done** | `scripts/prerender.mjs` "171" → derived `emittedCount`; `docs/MAINTENANCE.md` 138→140, Node 18/22→24, 23/23 & 26/26 test-count literals removed; `data/README.md` 138→140; new `tests/doc-counts.test.mjs` (6 tests) asserts documented counts against derived data |
+| #5 | W5/G-02 CI workflow | **done** | `.github/workflows/ci.yml`: push-to-main + every PR; `npm ci` → `tsc -b` → `npm test` → `check:layout` → `build` → `validate-tessellation`; Node 24 pinned; `engines` added to `package.json`; audit job non-blocking (`continue-on-error`) with the flip trigger + owner recorded in-file |
+| #6 | W6/G-10 repo metadata | **done** | `homepageUrl` + 7 topics already set on the repo (verified via API); root `LICENSE` = verbatim GPL-3.0 text added (matches `package.json` `GPL-3.0-only`, ADR-0042) |
+
+## Seam disposition (issue #1, mirrors ops-cycle10.md §7 precedent)
+
+- The crawl log holds **204 of 208** in-scope rows. The 4 unwritten ids are
+  `en-1-122650868` (Rossendale), `en-1-106965965` (Bolton),
+  `en-1-134598723` (Halton Haven), `en-1-123327578` (Dr Kershaw's) — the four
+  hospice websites the 2026-10-15 field pass recorded as unreachable
+  (`.agents/qa.md:433`).
+- This is a **documented, risk-accepted seam, not a regression**
+  (`.agents/qa.md:424`; `.agents/ops-cycle10.md` §7). The completeness test
+  stays red until issue #11 (owner decision: resume the crawl) lands; the
+  suite is **correctly red**, and this run does not claim green.
+- Seam visibility: the red failure message itself names the 4 ids and the
+  resume command; `AGENTS.md` carries the resume procedure; CI tolerates only
+  this one failure (grep on the seam marker) and warns.
+- Resume path (owner): `node scripts/crawl-hospice-shops.mjs confirm` from a
+  reachable network → 208 rows → suite green → close #11.
+
+## Gate results on this branch (2026-12-04)
+
+- `npx tsc -b` — exit 0.
+- `npm test` — **57 tests, 56 pass, 1 fail**; the single failure is the
+  documented crawl-log completeness seam (expected, see above).
+- `npm run check:layout` — OK.
+- `npm run build` — exit 0; prerender emitted 218 files (208 hospice pages),
+  derived count.
+- `node scripts/validate-tessellation.mjs` — exit 0 (risk-accepted waivers
+  unchanged).
+- CI: workflow runs on the PR; the Tests step tolerates only the seam failure.
+
+## Out of scope (explicitly not touched)
+
+- Dependency upgrades (vite/xlsx advisories — issue #10, M3).
+- Owner decisions #11–#15 (crawl resume, SEC10-01/02/07, shop-139 address,
+  xlsx disposition, Welsh DataMap URLs).
+- W4 build-log catch-up, W7–W18 backlog items.
