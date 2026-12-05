@@ -85,6 +85,10 @@ jobs:
     runs-on: ubuntu-latest
     # Advisory only: the vite and xlsx advisories are tracked as backlog items
     # (milestone M3) and need an owner decision before any upgrade lands.
+    # Owner decision 2026-12-05 (issue #14, ADR-0048): xlsx@0.18.5 is carried
+    # as a scoped, dated risk-accept (build-time-only, pinned committed input,
+    # never served, no npm fix); revisit on an npm fix / reader change / pin
+    # update / M3 replace decision. The vite advisory remains open.
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
