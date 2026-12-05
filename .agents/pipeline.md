@@ -3261,3 +3261,59 @@ exits 0.
 
 **Out of scope:** ux-review S1 (mobile map-route overshoot) and the shared
 `.app` class split (candidate follow-up, ADR-0046 "Alternatives considered").
+
+---
+
+## 2026-12-05 — Issue #11 crawl resume: BLOCKED at the network vantage (owner decision executed, sites unreachable)
+
+**Decision executed:** the owner (James) chose RESUME THE SHOP CRAWL for
+issue #11 (not accept the 4-row seam). This run executed the documented
+resume path from the 2026-12-05 worker worktree.
+
+**Procedure run (`.agents/ops-cycle10.md` §7.1 / issue #11 "Action if
+resume"):**
+1. `node scripts/crawl-hospice-shops.mjs confirm` — ran twice (the F-1
+   contract re-attempts unwritten rows on each invocation). Both runs:
+   `confirm phase: 18 curated sites, 4 pending`, and all 4 rows returned
+   **UNWRITTEN (re-try next run): robots transport drop/timeout**.
+2. `node scripts/crawl-hospice-shops.mjs pool` — `discovery pool: 190 rows
+   (58 no-website + 132 cqc-profile-only)`.
+3. No data landed: `git status` clean; `data-raw/shop-crawl-log.json` stays
+   **204 rows** (`meta.run 2026-11-17`); `data-raw/shops-website.json` stays
+   **140 entries**; `git diff --stat origin/main -- data-raw/ public/data/`
+   is empty. The 4 unwritten ids are en-1-122650868 (Rossendale),
+   en-1-106965965 (Bolton), en-1-134598723 (Halton Haven),
+   en-1-123327578 (Dr Kershaw's).
+
+**Why it is blocked (evidence, not a guess):** the four target hosts are
+unreachable from this network AND from independent external vantage points,
+so this is not an egress block on our side:
+- `www.rossendalehospice.org.uk` — **globally NXDOMAIN** (authoritative
+  Status:3 from both Cloudflare DoH and Google DoH; Nominet SOA in the
+  authority section). The domain does not resolve anywhere.
+- `www.boltonhospice.org` — resolves (217.199.161.169) but TCP :443 and
+  :80 time out from here; the external reader proxy (r.jina.ai) also times
+  out (`page.goto: Timeout 15000ms exceeded`). Site down globally.
+- `www.haltonhaven.co.uk` — resolves (109.169.28.125) but TCP :443 and :80
+  time out from here; external reader proxy also times out. Site down
+  globally.
+- `www.drkershawshospice.org.uk` — resolves via Cloudflare
+  (104.21.60.198) but the TLS handshake fails
+  (`ssl/tls alert handshake failure` / `ERR_SSL_VERSION_OR_CIPHER_MISMATCH`)
+  from here AND from the external reader proxy. Certificate misconfigured at
+  the edge, globally.
+- Control probes (example.com, google.com) return HTTP 200, so general
+  connectivity and DNS from this network are healthy.
+
+**Disposition:** per the brief and F-1/ADR-0045, the crawl was NOT forced and
+no log rows were written or deleted. The seam stays as-is (204/208, the
+completeness test correctly red). The resume remains a legitimate future
+action once the four hosts are reachable again — the script is resumable via
+the log and re-attempts the unwritten rows on every invocation. **No PR was
+opened** (there is no data change to ship). Issue #11 stays open; the owner
+may need to re-run the resume from a network/vantage where these hosts are
+reachable, or wait for the sites to come back up.
+
+**Gate chain:** not re-run as a landing gate (no data change). The suite
+remains 72 tests / 71 pass / 1 fail = the documented crawl-log seam
+(204/208), unchanged from main.
