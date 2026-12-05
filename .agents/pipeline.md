@@ -3322,7 +3322,7 @@ log / shops), so they merge independently.
 (James) approved "All UX fixes please." Source of truth `.agents/ux-review.md`
 (review run 2026-12-05 @ `06b89c0`). No backlog issues linked (not in backlog).
 
-**S1 — mobile map-route viewport budget (ADR-0047).** The mobile map route was
+**S1 — mobile map-route viewport budget (ADR-0049).** The mobile map route was
 `scrollHeight 1,189 px` vs `innerHeight 812 px` (377 px over the ADR-0040 §5
 budget; the off-canvas sheet's transformed box extended the document). Fix:
 `.app.app-map-route { overflow: hidden }` clips the off-canvas sheet inside the
@@ -3331,7 +3331,7 @@ map column a definite height (it is the shell's only in-flow content on mobile,
 the sheet being `position: absolute`). `check:viewport-height` now asserts
 `scrollHeight <= innerHeight` at 375×812 as well as desktop. Measured after:
 mobile 812 == 812 in closed, sheet-open, FAB-expanded and post-select states;
-footer reachable; sheet/FAB/scrim/selection behaviour unchanged. New ADR-0047
+footer reachable; sheet/FAB/scrim/selection behaviour unchanged. New ADR-0049
 documents the decision (clip over exception; alternatives rejected).
 
 **S2 — selection state announced to assistive tech.** The selection card

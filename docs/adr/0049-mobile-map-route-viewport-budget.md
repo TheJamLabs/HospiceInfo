@@ -1,4 +1,4 @@
-# ADR-0047 — Mobile map-route viewport budget (ux-review S1 fix)
+# ADR-0049 — Mobile map-route viewport budget (ux-review S1 fix)
 
 **Status:** accepted (2026-12-05)
 
