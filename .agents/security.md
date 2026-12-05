@@ -425,3 +425,38 @@ Outbound egress: runtime (shipped site) unchanged since Cycle 6 — keyless OSM 
 **Cycle 10 security gate: PASS — 0 Blocking.** 12 new risk-accepted findings (SEC10-01…12), of which 6 are explicitly design-level (SEC10-01/02/03/05/07/12) with **no design-level Blocking** → no Architect rework routed. 1 carried (SEC6-01, extended). Seams (204/208 + 1 expected coupled test failure) = documented deferral, not a defect. Stage 7 CLOSED for the Cycle 10 pass (rework rounds used: 0). Cleared for Stage 8 (DevOps).
 
 Lead decision items: (1) accept the seams — 4 apex-verified unwritten rows + the coupled test failure — until the sites recover the lead re-judges (next crawl run re-enters them automatically); (2) note SEC10-01/02/07 (egress shaping + Chromium egress) as future hardening candidates for ADR-0044 follow-up; (3) SEC6-01 stays open — the next dependency-hygiene cycle should `npm audit` the new dev deps (playwright, pdfjs-dist) alongside xlsx/esbuild.
+
+---
+
+## Owner decisions — 2026-12-05 (issue #12 hardening, issue #14 xlsx carry)
+
+**Append-only note; does not alter the Cycle 10 verdict above.** The owner
+(James) resolved the two open owner-decision items recorded in the Cycle 10
+closure:
+
+1. **Issue #12 — SEC10-01 / SEC10-02 / SEC10-07: HARDEN ALL THREE.** The
+   three design-level egress-shaping / Chromium candidates named in the Cycle
+   10 closure as "future hardening candidates for ADR-0044 follow-up" are now
+   hardened in `scripts/crawl-hospice-shops.mjs` and recorded in **ADR-0047**
+   (`docs/adr/0047-crawl-egress-hardening.md`):
+   - SEC10-01 — `fetchText`/`fetchBinary` follow redirects manually
+     (`redirect: 'manual'`), bounded to the same registrable domain and a hop
+     cap; a cross-origin redirect is refused (returned as a non-transient
+     3xx), never followed.
+   - SEC10-02 — `findShopLink`/`findShopLinksOnPage` keep only same-registrable-domain
+     shop links; cross-site links are skipped.
+   - SEC10-07 — the headless context runs with `javaScriptEnabled: false`,
+     `serviceWorkers: 'block'`, and a same-origin `context.route` gate that
+     aborts cross-origin requests.
+   Offline tests: `tests/crawl-hardening.test.mjs` (fetch stubbed; no network,
+   no browser launch). SEC10-03 (search-index discovery) and the other
+   risk-accepted findings are unchanged.
+
+2. **Issue #14 — `xlsx@0.18.5`: CARRY as a scoped, dated risk-accept.**
+   Recorded in **ADR-0048** (`docs/adr/0048-xlsx-scoped-risk-accept.md`):
+   build-time-only dependency, single consumer (`extract-hospices-ni.mjs`),
+   pinned committed input (`data-raw/rqia-regulated-services-2026-06.xlsx`),
+   never served, runtime tree untouched; two HIGH advisories with no npm fix;
+   CI audit job stays advisory; revisit triggers recorded. This closes the
+   "replace vs carry" decision for `xlsx` (the `vite` advisory remains open
+   under the M3 dependency cycle).

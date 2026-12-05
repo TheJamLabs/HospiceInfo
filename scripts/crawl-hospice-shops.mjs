@@ -139,23 +139,79 @@ export function transportFailure(result) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function fetchText(url) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+// SEC10-01 (ADR-0047): bounded same-origin redirect follow. `redirect: 'follow'`
+// lets any target steer the script onto an arbitrary host; this follows 30x
+// manually, refusing to leave the target's registrable domain (second-level
+// domain, www-insensitive) and capping the hop count. A cross-origin redirect
+// is NOT followed — the response is returned as-is so the caller's F-1
+// classification (transportFailure) decides the outcome; a 3xx there is not
+// `r.ok`, so it surfaces as a non-transient failure, never a fabricated row.
+const MAX_REDIRECTS = 5;
+
+export function sameRegistrableDomain(a, b) {
   try {
-    const r = await fetch(url, {
-      headers: { 'user-agent': UA },
-      redirect: 'follow',
-      signal: controller.signal,
-    });
-    if (r.status === 404) return { status: 404, text: '' };
-    if (!r.ok) return { status: r.status, text: null };
-    return { status: r.status, text: await r.text() };
+    const ua = new URL(a);
+    const ub = new URL(b);
+    if (ua.protocol !== 'http:' && ua.protocol !== 'https:') return false;
+    if (ub.protocol !== 'http:' && ub.protocol !== 'https:') return false;
+    return secondLevelDomain(ua.hostname) === secondLevelDomain(ub.hostname);
   } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
+    return false;
   }
+}
+
+async function fetchWithBoundedRedirects(url, readBody) {
+  let current = url;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    let r;
+    try {
+      r = await fetch(current, {
+        headers: { 'user-agent': UA },
+        redirect: 'manual',
+        signal: controller.signal,
+      });
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+    const status = r.status;
+    if (status >= 300 && status < 400 && r.headers && typeof r.headers.get === 'function') {
+      const location = r.headers.get('location');
+      if (location) {
+        let next;
+        try {
+          next = new URL(location, current).toString();
+        } catch {
+          return { status, body: null };
+        }
+        if (!sameRegistrableDomain(current, next)) {
+          // Cross-origin redirect: do not follow. Return the 3xx as-is.
+          return { status, body: null };
+        }
+        current = next;
+        continue;
+      }
+    }
+    if (status === 404) return { status: 404, body: null };
+    if (!r.ok) return { status, body: null };
+    return { status, body: await readBody(r) };
+  }
+  // Redirect cap exceeded — treat as a non-transient failure (no row).
+  return { status: 0, body: null };
+}
+
+// Test seam (ADR-0047): fetchText is exported so the SEC10-01 redirect logic
+// can be exercised with globalThis.fetch stubbed, without reaching crawlRow's
+// headless escalation (which would launch a real browser).
+export async function fetchText(url) {
+  const res = await fetchWithBoundedRedirects(url, (r) => r.text());
+  if (res === null) return null;
+  if (res.status === 404) return { status: 404, text: '' };
+  if (res.body === null) return { status: res.status, text: null };
+  return { status: res.status, text: res.body };
 }
 
 async function getPaced(url) {
@@ -405,24 +461,16 @@ export function parseRobots(text) {
   };
 }
 
-// Fetch a binary resource (robots.txt, PDFs). Same F-1 contract as fetchText.
+// Fetch a binary resource (robots.txt, PDFs). Same F-1 contract as fetchText,
+// and the same SEC10-01 bounded same-origin redirect follow.
 async function fetchBinary(url) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    const r = await fetch(url, {
-      headers: { 'user-agent': UA },
-      redirect: 'follow',
-      signal: controller.signal,
-    });
-    if (r.status === 404) return { status: 404, buffer: null };
-    if (!r.ok) return { status: r.status, buffer: null };
-    return { status: r.status, buffer: Buffer.from(await r.arrayBuffer()) };
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
+  const res = await fetchWithBoundedRedirects(url, (r) =>
+    r.arrayBuffer().then((b) => Buffer.from(b))
+  );
+  if (res === null) return null;
+  if (res.status === 404) return { status: 404, buffer: null };
+  if (res.body === null) return { status: res.status, buffer: null };
+  return { status: res.status, buffer: res.body };
 }
 
 // Robots gate per target site. Returns { unwritten } on transient transport
@@ -473,8 +521,33 @@ async function headlessRender(url) {
     }
     return { failed: true, reason: `headless launch: ${msg.slice(0, 120)}` };
   }
-  const context = await browser.newContext({ userAgent: UA });
+  const context = await browser.newContext({
+    userAgent: UA,
+    javaScriptEnabled: false, // SEC10-07: hostile JS must not execute
+    serviceWorkers: 'block', // SEC10-07: no persistent SW from a hostile page
+  });
   try {
+    // SEC10-07: allow only same-registrable-domain document navigation. Any
+    // cross-origin request (redirect target, embedded resource) is aborted, so
+    // a hostile page cannot steer the browser to an arbitrary host.
+    let originSld = null;
+    try {
+      originSld = secondLevelDomain(new URL(url).hostname);
+    } catch {
+      originSld = null;
+    }
+    if (originSld) {
+      await context.route('**/*', (route) => {
+        let sld = null;
+        try {
+          sld = secondLevelDomain(new URL(route.request().url()).hostname);
+        } catch {
+          sld = null;
+        }
+        if (sld === originSld) route.continue();
+        else route.abort();
+      });
+    }
     const page = await context.newPage();
     const resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: REQUEST_TIMEOUT_MS });
     try {
@@ -548,7 +621,11 @@ export function findShopLink(html, baseUrl) {
     const text = m[2].replace(/<[^>]*>/g, ' ');
     if (SHOP_LOCATOR.test(href) || SHOP_LOCATOR.test(text)) {
       try {
-        return new URL(href, baseUrl).toString();
+        const abs = new URL(href, baseUrl).toString();
+        // SEC10-02 (ADR-0047): only a same-registrable-domain link is followed,
+        // so a cross-site shop link cannot steer egress to an arbitrary host.
+        if (!sameRegistrableDomain(abs, baseUrl)) continue;
+        return abs;
       } catch {
         continue;
       }
@@ -842,10 +919,13 @@ function findShopLinksOnPage(html, pageUrl, alreadyVisited) {
     const text = m[2].replace(/<[^>]*>/g, ' ');
     if (!SHOP_LOCATOR.test(href) && !SHOP_LOCATOR.test(text)) continue;
     try {
-      const u = new URL(href, pageUrl).toString();
-      if (!seen.has(u)) {
-        seen.add(u);
-        out.push(u);
+      const abs = new URL(href, pageUrl).toString();
+      // SEC10-02 (ADR-0047): only a same-registrable-domain link is fetched,
+      // so a cross-site shop link cannot steer egress to an arbitrary host.
+      if (!sameRegistrableDomain(abs, pageUrl)) continue;
+      if (!seen.has(abs)) {
+        seen.add(abs);
+        out.push(abs);
       }
     } catch {
       continue;

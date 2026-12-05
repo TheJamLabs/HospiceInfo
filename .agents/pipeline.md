@@ -3264,6 +3264,58 @@ exits 0.
 
 ---
 
+## Owner decisions landed — 2026-12-05 (issue #12 hardening + issue #14 xlsx carry)
+
+**Branch:** `openhands/e71b4aff-f5e2-4fef-8030-5a5dea4a6487` (off `main` @
+`ec210ea`). Code + docs only — **no `data-raw/` files touched, no crawl run**
+(the concurrent crawl worker for issue #11 owns `data-raw/shop-crawl-log.json`
+and `data-raw/shops-website.json`).
+
+### Issue #12 — ADR-0044 hardening candidates: HARDEN ALL THREE (ADR-0047)
+
+`scripts/crawl-hospice-shops.mjs`:
+- **SEC10-01** — `fetchText`/`fetchBinary` now share `fetchWithBoundedRedirects`
+  (manual `redirect: 'manual'` follow, same-registrable-domain bound via
+  `sameRegistrableDomain`, `MAX_REDIRECTS = 5` hop cap). A cross-origin
+  redirect is refused (returned as a non-transient 3xx), never followed. The
+  robots gate (`checkRobots`) fetches through the same `fetchText`, so it now
+  inherits the bound too: a cross-origin robots redirect lands in
+  `skipped-robots` (fail-closed), stricter than the old `redirect: 'follow'`.
+  `fetchText` exported as a test seam.
+- **SEC10-02** — `findShopLink`/`findShopLinksOnPage` keep only
+  same-registrable-domain shop links; cross-site links are skipped.
+- **SEC10-07** — `headlessRender` context now `javaScriptEnabled: false`,
+  `serviceWorkers: 'block'`, plus a same-origin `context.route('**/*')` gate
+  that aborts cross-origin requests.
+
+Tests: `tests/crawl-hardening.test.mjs` (9 offline tests; `globalThis.fetch`
+stubbed, no network, no browser launch). ADR: `docs/adr/0047-crawl-egress-hardening.md`.
+
+### Issue #14 — `xlsx@0.18.5`: scoped, dated risk-accept (ADR-0048)
+
+Carried as a build-time-only dependency (single consumer
+`scripts/extract-hospices-ni.mjs`, pinned committed input
+`data-raw/rqia-regulated-services-2026-06.xlsx`, never served, runtime tree
+untouched); two HIGH advisories, no npm fix. Recorded in
+`docs/adr/0048-xlsx-scoped-risk-accept.md` with revisit triggers; `.agents/security.md`
+append-only owner-decision note; `.github/workflows/ci.yml` audit-job comment
+updated (stays advisory). The `vite` advisory remains open (M3).
+
+### Gate results on this branch (2026-12-05)
+
+- `npx tsc -b` — exit 0.
+- `npm test` — 81 tests, 80 pass, 1 fail = the documented crawl-log seam
+  (204/208, "un-resumed crawl"), unchanged; CI tolerates only that.
+- `npm run check:layout` — OK.
+- `npm run check:viewport-height` — OK desktop + mobile.
+- `npm run build` — exit 0; prerender emitted 218 files (208 hospice pages).
+- `node scripts/validate-tessellation.mjs` — exit 0.
+
+**Concurrency note:** the crawl worker (issue #11) runs `crawl-hospice-shops.mjs`
+but does not edit it; this branch edits the script + docs only. The two PRs
+touch disjoint files (this: script + tests + docs; theirs: `data-raw/` crawl
+log / shops), so they merge independently.
+
 ## 2026-12-05 — ux-review S1/S2/S3 + nice-to-haves (branch openhands/ux-review-s1-s2-s3)
 
 **Scope:** the remaining UX-review findings after B1 (PR #21, ADR-0046). User
