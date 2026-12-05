@@ -3,9 +3,10 @@
 //
 // Inputs (fixed list — nothing else): public/data/hospices.json,
 // data-raw/site-config.json (SOURCE, never the TS mirror — ADR-0009), and the
-// built dist/index.html. Emits 171 shell pages into dist/: the rewritten
+// built dist/index.html. Emits shell pages into dist/: the rewritten
 // index.html, 6 info pages (fixed order), one hospice/<id>.html per id in
 // hospices.json (code-unit ascending), sitemap.xml, robots.txt, 404.html.
+// The emitted-file count is derived from the inputs, never a literal.
 //
 // Every emitted page = per-page <head> (title/meta/canonical/OG/JSON-LD) +
 // <div id="root"> + the boot script extracted verbatim from the built
@@ -264,4 +265,7 @@ if (sitemapLocCount !== hospices.length + 7) {
   fail('sitemap <loc> count ' + sitemapLocCount + ' != hospices.json length + 7 (' + (hospices.length + 7) + ')');
 }
 
-process.stdout.write('[prerender] emitted 171 files (' + sorted.length + ' hospice pages)\n');
+// Derived emitted-file count: index + info pages + hospice pages + 404 +
+// sitemap + robots. Never a hand-maintained literal (house rule).
+const emittedCount = 1 + INFO_PAGES.length + sorted.length + 1 + 1 + 1;
+process.stdout.write('[prerender] emitted ' + emittedCount + ' files (' + sorted.length + ' hospice pages)\n');
