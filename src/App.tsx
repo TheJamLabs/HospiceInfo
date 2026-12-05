@@ -144,6 +144,7 @@ export default function App() {
 
   return (
     <AppShell
+      mapRoute
       headerExtras={
         <>
           <label className="form-check form-switch m-0" title="Toggle charity shop markers on the map">

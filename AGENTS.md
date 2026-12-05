@@ -43,6 +43,9 @@ npm test                   # node --test — see the seam note below
 npm run check:layout       # styles.css keeps exactly 3 flex-direction
 npm run build              # tsc -b && vite build && node scripts/prerender.mjs
 node scripts/validate-tessellation.mjs   # slow (~2 min); run it in the background
+npm run check:viewport-height            # needs the build above + chromium
+                                         # (npx playwright install chromium);
+                                         # ux-review B1 guard, ADR-0046
 ```
 
 `npm run build-data` regenerates `public/data/*.json` from `data-raw/` and is

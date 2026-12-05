@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "build-data": "node scripts/build-data.mjs",
     "check:layout": "node scripts/check-map-layout.mjs",
+    "check:viewport-height": "node scripts/check-viewport-height.mjs",
     "test": "node --test"
   },
   "dependencies": {

@@ -37,10 +37,14 @@ interface AppShellProps {
   mobilePanel?: ReactNode;
   /** Mobile CTA row content — the Start-here button; empty on content routes. */
   headerCta?: ReactNode;
+  /** Map route only: adds `.app-map-route` so the shell clamps to the
+      viewport (styles.css, ux-review B1). Content routes keep min-height
+      growth (Cycle 9 D1). */
+  mapRoute?: boolean;
   children: ReactNode;
 }
 
-export default function AppShell({ headerExtras, mobilePanel, headerCta, children }: AppShellProps) {
+export default function AppShell({ headerExtras, mobilePanel, headerCta, mapRoute, children }: AppShellProps) {
   const [mode, setMode] = useState<ThemeMode>(() => getStoredMode());
   const pickMode = (m: ThemeMode) => {
     setStoredMode(m);
@@ -68,7 +72,7 @@ export default function AppShell({ headerExtras, mobilePanel, headerCta, childre
     };
   }, []);
   return (
-    <div className="app">
+    <div className={'app' + (mapRoute ? ' app-map-route' : '')}>
       <a className="skip-link" href="#mainContent">
         Skip to main content
       </a>
