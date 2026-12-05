@@ -71,13 +71,24 @@ body,
 
 /* The map layout (panel + map + mobile sheet controls) lives inside
    AppShell's <main>, which stretches it to full height. position:relative
-   anchors the mobile bottom sheet's panel, FAB and scrim (pm 4.5). */
+   anchors the mobile bottom sheet's panel, FAB and scrim (pm 4.5).
+   `min-height: 100%` keeps content pages (taller than the viewport) growing
+   and scrollable — Cycle 9's footer-overlap fix (D1). The map route's
+   viewport clamp lives in `.app-map-route` below (ux-review B1). */
 .app {
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 100%;
   position: relative;
+}
+
+/* Map route only (AppShell adds the class while the route is 'map'): clamp
+   the shell to the viewport so the map row's internal scroll works — the
+   definite height Cycle 9 removed (914e3a4) restored here, scoped so content
+   pages keep growing (ux-review B1). */
+.app.app-map-route {
+  height: 100%;
 }
 
 /* Inner map container (src/App.tsx:108): the `.app` class is shared with the
@@ -151,6 +162,12 @@ body,
   border-right: 1px solid var(--hf-border);
   min-width: 280px;
   overflow: hidden;
+  /* Definite height so the panel's h-100 inner column resolves against it:
+     .panel-list (overflow:auto) then scrolls inside the panel instead of
+     stretching the map row (desktop, ux-review B1) or the mobile bottom
+     sheet (≤768 px, where the sheet's own height rule would otherwise lose
+     to the content-sized panel). */
+  height: 100%;
 }
 
 .panel-item {

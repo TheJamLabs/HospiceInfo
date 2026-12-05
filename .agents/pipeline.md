@@ -3204,3 +3204,60 @@ Scope: issues #7 (W11/G-11) and #8 (W8/G-07a) only. One PR, both closed.
 - Issue #11 (crawl resume — owner decision; the crawl was NOT run).
 - Issue #10 (dependency upgrades), #12–#15 (owner decisions), #9 (pin-table
   rendering, deferred until #8 lands), #4, #16, #17.
+
+---
+
+## 2026-12-05 — ux-review B1 fix: desktop map-route viewport clamp + CI height guard
+
+**Branch:** `openhands/47587684-18cd-45a5-9c8f-2123415d7f17` (off `cc8ba3e` = main).
+**Defect (ux-review B1):** desktop map page grew to 12,132 px of document
+height at 1440×900 (188-item list as an 11,807 px column, 14,405 px canvas)
+instead of filling the viewport. Root cause: Cycle 9 (`914e3a4`) removed the
+shell's `height: 100%` clamp to fix the mobile content-page footer overlap
+(D1), but the shared `.app` class serves both the outer shell and the inner
+map row, so the desktop clamp was lost with it.
+
+**Fix (ADR-0046):**
+- `.app` keeps `min-height: 100%` (content pages keep growing — D1 intact).
+- AppShell gains a `mapRoute` prop; the map route adds `.app-map-route` to
+  the shell; `.app.app-map-route { height: 100% }` restores the viewport
+  clamp on the map route only.
+- `.app-panel { height: 100% }` gives the panel's `h-100` inner column a
+  definite height so `.panel-list` (`overflow: auto`) scrolls internally —
+  load-bearing on mobile too (the sheet's height rule would otherwise lose
+  to the content-sized panel).
+
+**Before/after (Playwright, production build via `vite preview`):**
+
+| Metric | Before | After |
+|---|---|---|
+| Desktop 1440×900 `document.scrollHeight` | 12,132 px | **900 px** (= innerHeight) |
+| Desktop `main.app-body` / map row / panel | 12,004 px | **772 px** |
+| Desktop panel list | client 11,807 = scroll (no internal scroll) | **client 575 < scroll 11,807** (internal scroll) |
+| Desktop overlay canvas | 14,405 px | **926 px** |
+| Mobile 375×812 `document.scrollHeight` | 1,189 px | **1,189 px (unchanged)** |
+| Mobile sheet open/close (FAB) | works | **works** (panel 447 px, list scrolls, no footer overlap) |
+| Content pages (#about etc., mobile) | footer reachable | **footer reachable** (grows; docScroll 2,020) |
+
+**CI guard:** `scripts/check-viewport-height.mjs` (npm script
+`check:viewport-height`, wired into `.github/workflows/ci.yml` after the
+build; installs chromium via `npx playwright install --with-deps`). Asserts
+the ADR-0040 §5 metric on the desktop map route (`scrollHeight <=
+innerHeight`) plus internal list scroll at 1440×900; on mobile 375×812 the
+list-scroll assertion only (the mobile map route is intentionally taller —
+off-canvas map column below the fold, Cycle 9 D3; the overshoot itself is
+ux-review S1, tracked separately). Negative-tested: with the clamp removed
+the guard exits 1 (`scrollHeight 12132 vs innerHeight 900`); with the fix it
+exits 0.
+
+**Gate results on this branch (2026-12-05):**
+- `npx tsc -b` — exit 0.
+- `npm test` — 72 tests, 71 pass, 1 fail = the documented crawl-log seam
+  (204/208), unchanged.
+- `npm run check:layout` — OK.
+- `npm run build` — exit 0; prerender emitted 218 files.
+- `node scripts/validate-tessellation.mjs` — exit 0.
+- `npm run check:viewport-height` — OK desktop + mobile (new guard).
+
+**Out of scope:** ux-review S1 (mobile map-route overshoot) and the shared
+`.app` class split (candidate follow-up, ADR-0046 "Alternatives considered").

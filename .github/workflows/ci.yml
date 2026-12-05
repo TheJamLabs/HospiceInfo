@@ -63,6 +63,15 @@ jobs:
       - name: Validate tessellation
         run: node scripts/validate-tessellation.mjs
 
+      # ux-review B1 regression guard: the map route must fill the viewport
+      # with the panel list scrolling internally (ADR-0040 §5 metric). Needs
+      # the built dist/ from the Build step above and the chromium binary.
+      - name: Install headless chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Viewport-height check
+        run: npm run check:viewport-height
+
       - name: Upload test output
         if: always()
         uses: actions/upload-artifact@v4
