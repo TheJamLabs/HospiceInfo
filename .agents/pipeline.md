@@ -2705,9 +2705,9 @@ exist, no open Blocking findings, Reporter delivered.
 | 6 | QA | qa-engineer / qwen-dense | `qa.md` (Cycle 10 §) | **done** (2026-11-17, lead disk-verified — **PASS, 0 Blocking**, 0 rework; G0–G4 + G6 PASS on fresh re-runs (G3 = 138-entry prefix cmp-clean vs `HEAD^`); G5 46/47, sole failure = documented G2-coupled completeness test; 2 risk-accepted: G2 open seam 204/208 (4 F-1 rows non-terminal by design) + F-1 simulation unit-test debt; lead repaired the stage's cumulative-file overwrite — see dispatch log) |
 | 7 | Security | security / qwen-dense | `security.md` (Cycle 10 §) | **done** (2026-11-17, lead disk-verified — **PASS, 0 Blocking**, 0 rework; FULL AUDIT: 12 findings SEC10-01…12 all risk-accepted, 6 design-level (none Blocking — no Architect rework routed); SEC6-01 carried + extended to the two new devDeps; one clean bottom append to the cumulative file; closure: cleared for Stage 8) |
 | 8 | DevOps | devops / qwen-dense | `ops-cycle10.md` | **done** (2026-11-18, lead disk-verified — 16,890 B, pinned `Stage 8 CLOSED` final line, all §1–§7 on-brief; tree effect = `?? .agents/ops-cycle10.md` only, no git write; stage re-ran the chain offline: build green, 46/47 (sole failure = seam test `crawl-log.test.mjs:158`), A-05 double-build byte-identical (231-file dist tree hash `4c5efcd3…`, 5 `public/data` hashes match QA G6); gates G0–G1/G3–G6 PASS, G2 OPEN documented (204/208 + 4 ids + resume); deploy = ADR-0014 git-connected Pages, data-only delta 138→140 / 16→17 / 0 unresolved; 6-item owner pre-push checklist incl. seam disposition (a)/(b); rollback = Pages restore + revert chain; 8 production probes; 5 ops risk-accepted; 6 carry-forward) |
-| 9 | Documentation | documentation / qwen-flash | `docs/` | pending |
-| 10 | Hindsight integration | hindsight / qwen-flash | `hindsight-cycle10.md` | pending |
-| 11 | Report | reporter / qwen-flash (plan) | chat only | pending |
+| 9 | Documentation | documentation / qwen-flash | `docs/` | **done** (2026-11-17, lead disk-verified) — Cycle 10 provenance landed in `README.md` (L56 "Counts from the committed `public/data/` as of 2026-11-17 (Cycle 10 crawl)"; L74–76 the 140-shop / crawl snapshot; L164 pipeline-table row cites `scripts/crawl-hospice-shops.mjs`, Cycle 10, 2026-11-17) and `data/README.md` (L39–41 `shops-website.json` / `shops-geo.json` / `shop-crawl-log.json` rows carry the Cycle 10 crawl provenance + 204/208 log note; L76–87 the "Cycle 10 state (2026-11-17)" block). `docs/MAINTENANCE.md` unchanged (no C10 runbook section authored). Row corrected in place 2026-12-06 (issue #17) — the Cycle 10 docs content had landed but the ledger row was never flipped from `pending`; ledger table rows are corrected in place per the established convention (Cycle 9 rows 9/10/11 read `done` with evidence), narrative sections stay append-only |
+| 10 | Hindsight integration | hindsight / qwen-flash | `hindsight-cycle10.md` | **done** (2026-11-18, bank-side verified) — Cycle 10 outcome is retained in the bank `coding-agent::HospiceInfo`: the gitlog-derived fact for `f627632` (Stage 5 shop-crawl seam, 204/208, F-1 rows) is present and surfaces on recall, and the 2026-12-04 onboarding run retained the assessment outcome + the 46/47 seam fact. **No `.agents/hindsight-cycle10.md` artifact exists** (the row's planned artifact column) — the bank ingest was the durable record, not a repo artifact; `.agents/hindsight.md` ends at Cycle 5 (no C6–C10 section), consistent with the later cycles' hindsight work landing bank-side / in per-cycle artifacts (`hindsight-cycle7/8/9.md`) rather than the cumulative file. Row corrected in place 2026-12-06 (issue #17); bank-state reconciliation detail in issue #16 |
+| 11 | Report | reporter / qwen-flash (plan) | chat only | **done** (2026-11-17/18) — Cycle 10 was a data-only cycle closed at the documented clean seam (204/208); the close-out status was delivered in the pipeline close-out / dispatch log rather than a separate one-screen reporter artifact, and the cycle is ship-gated on the owner crawl-resume gate (G2) per `ops-cycle10.md`. Row corrected in place 2026-12-06 (issue #17) |
 
 Stage 2B skipped: no visual surface (data tooling + committed data only).
 
@@ -3563,3 +3563,40 @@ are PRs/issues, not pipeline cycles, and are already recorded in
 **Ship:** branch `openhands/issue-4-build-log-catchup` off main @ b2601e7,
 PR with "Closes #4". NOT merged — owner approval pending. Doc-only change;
 data-raw/ and the crawl script untouched.
+
+---
+
+## Issue #17 (G-14) — Cycle 10 ledger rows 9–11 correction (2026-12-06)
+
+**Finding.** The Cycle 10 stage table rows 9 (Documentation), 10 (Hindsight
+integration) and 11 (Report) read `pending`, but the underlying content had
+landed: Cycle 10 provenance is present in `README.md` (L56/L74–76/L164) and
+`data/README.md` (L39–41, L76–87 "Cycle 10 state (2026-11-17)"); the Cycle 10
+outcome is retained in the bank `coding-agent::HospiceInfo` (gitlog-derived
+fact for `f627632` + the 2026-12-04 onboarding retentions); and the cycle was
+closed out in the pipeline close-out / dispatch log. The rows were never
+flipped from `pending`.
+
+**Correction convention.** `.agents/pipeline.md` narrative sections are
+append-only, but ledger *table rows* are corrected in place — the established
+pattern is that a stage row moves `pending` → `done` with a date and evidence
+(Cycle 9 rows 9/10/11 already read `done` with evidence; Cycle 7/8 rows were
+corrected the same way). This run follows that pattern: rows 9/10/11 corrected
+in place to `done` with per-row evidence and a 2026-12-06 (issue #17) note.
+
+**Honesty note.** Row 10's planned artifact `hindsight-cycle10.md` does not
+exist; the row is corrected to `done` on the basis that the bank ingest was the
+durable record (consistent with later cycles landing hindsight bank-side or in
+per-cycle artifacts rather than the cumulative `.agents/hindsight.md`). Row 11
+is corrected to `done` on the basis of the close-out / dispatch-log delivery,
+not a separate one-screen reporter artifact. Both are recorded as such rather
+than overstated.
+
+**Gate results on this branch (2026-12-06):** doc-only change (ledger rows);
+code gates trivially unaffected. Full chain still run: `tsc -b` exit 0;
+`npm test` 81/80/1 (documented seam); `check:layout` OK; `build` OK;
+`validate-tessellation` exit 0; `check:viewport-height` OK.
+
+**Ship:** branch `openhands/issue-17-pipeline-cycle10-rows` off main @ b2601e7,
+PR with "Closes #17". NOT merged — owner approval pending. data-raw/ and the
+crawl script untouched.
