@@ -3492,3 +3492,41 @@ version (ADR-0015 double-build verified on vite 6).
 commit 50da04b, PR #25 (https://github.com/TheJamLabs/HospiceInfo/pull/25)
 with "Closes #10". NOT merged — owner approval pending. data-raw/ and the
 crawl script untouched.
+
+---
+
+## Issue #4 (W4/G-06) — build-log catch-up run (2026-12-06)
+
+**Scope:** `docs/build-log.md` ended at Cycle 5 (`416d28a`, 2026-11-08);
+Cycles 6–10 were ledgered in `.agents/pipeline.md` but absent from the
+build-log. This run appends Cycle 6–10 entries in the existing format
+(numbered summary rows at top + `## Cycle N (date)` sections with numbered
+bullets, pipeline-ADR references, QA/Security outcomes, and a closing
+"Landing commit(s)" line).
+
+**Source of commits:** `.agents/pipeline.md` cycle ledgers + `git log`.
+Ledger-recorded pre-rewrite SHAs (`f141a71`, `4389694`, etc.) are
+unresolvable after main's history rewrite; the entries cite the current
+equivalents (`a938e4e`/`573287e` C6, `e573315` C7, `d726c7e` C8,
+`914e3a4` C9, `71729bd`/`488a79a`/`f627632`/`a29d846`/`32b2eee` C10) and
+note the rewrite where relevant.
+
+**Later cycles (onboarding + M1/M2 + map fix + UX + hardening + dependency
+health):** NOT added as build-log entries. The issue asks for Cycles 6–10
+only, and the build-log's format is per-pipeline-cycle; these later items
+are PRs/issues, not pipeline cycles, and are already recorded in
+`.agents/pipeline.md` and the PR bodies. Adding them would break the format.
+
+**Gate results on this branch (2026-12-06):**
+- `npx tsc -b` — exit 0.
+- `npm test` — 81 tests, 80 pass, 1 fail = the documented crawl-log seam
+  (204/208), unchanged; CI tolerates only that.
+- `npm run check:layout` — OK.
+- `npm run build` — exit 0; prerender emitted 218 files (208 hospice pages).
+- `node scripts/validate-tessellation.mjs` — exit 0 (194 catchments, 0 empty,
+  0 slivers; risk-accepted waivers noted).
+- `npm run check:viewport-height` — OK desktop 900==900 + mobile 812==812.
+
+**Ship:** branch `openhands/issue-4-build-log-catchup` off main @ b2601e7,
+PR with "Closes #4". NOT merged — owner approval pending. Doc-only change;
+data-raw/ and the crawl script untouched.
