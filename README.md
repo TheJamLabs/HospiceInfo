@@ -227,5 +227,10 @@ prototype — it does not affect the built app in `dist/`.
   the CSP question.
 - **One raw colour literal** — the W6 block uses `rgba(15,23,32,0.8)`
   directly instead of a design token (FQ4-1, informational).
-- **Dev-only `npm audit` advisories** — three advisories (vite, esbuild,
-  postcss) affect the build toolchain only, not the shipped `dist/`.
+- **Dev-only `npm audit` advisories** — one advisory group remains
+  (`xlsx`, two HIGH advisories, build-time-only against a pinned committed
+  input, never served; carried as a scoped, dated risk-accept per
+  [ADR-0048](docs/adr/0048-xlsx-scoped-risk-accept.md)). The former
+  `vite`/`esbuild` advisories closed with the vite 6.4.6 upgrade
+  (issue #10); the CI audit job is now blocking and tolerates only the
+  risk-accepted pair ([ADR-0050](docs/adr/0050-ci-audit-blocking-vite6.md)).
