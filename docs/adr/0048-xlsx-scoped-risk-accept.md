@@ -32,6 +32,10 @@ Scope of exposure, verified against the repo:
   `audit`) stays **advisory** (`continue-on-error`): the `vite` and `xlsx`
   advisories are tracked as backlog items (milestone M3) and need an owner
   decision before any upgrade lands. This ADR is that decision for `xlsx`.
+  *(Superseded 2026-12-06 by ADR-0050: with the vite side of the disposition
+  landed (issue #10), the audit job flipped to blocking and tolerates only
+  the two xlsx advisories risk-accepted here. The risk-accept itself is
+  unchanged.)*
 
 ## Decision
 

@@ -3431,3 +3431,64 @@ re-fetch; lat/lon and `outsideCatchment` unchanged.
 (Welsh Government DataMap catalog URLs for the Wales layers) is DEFERRED by
 the owner — the provenance record stays "pending James's confirmation" until
 he supplies or confirms the URLs.
+
+## 2026-12-06 — Issue #10 dependency health: vite 6.4.6 + blocking CI audit (branch openhands/issue10-dependency-health, PR #25)
+
+**Scope (issue #10, W10/G-03+G-04):** vite upgraded to the latest 6.x so the
+esbuild advisory resolves via it; xlsx disposition already recorded (ADR-0048
+scoped risk-accept — stands, not re-decided); CI audit job flipped advisory →
+blocking per the recorded trigger (issue #5/W5 criterion 4, review §3.3:
+"flip when W10 (dependency health) disposition lands; owner: repo maintainer").
+
+**Changes:**
+- `package.json` / `package-lock.json`: vite `^5.4.8` → `^6.4.6`; esbuild
+  resolves via vite 6 at 0.25.12 (advisory closed).
+- `.github/workflows/ci.yml`: `audit` job renamed "Dependency audit
+  (blocking)", `continue-on-error` removed; audit step now runs
+  `npm audit --audit-level=high --json` into `.tmp-audit.json` and pipes it
+  through `scripts/check-audit.mjs`.
+- `scripts/check-audit.mjs` (new): fails on any high-or-critical advisory
+  except the two ADR-0048 risk-accepted xlsx GHSAs
+  (GHSA-4r6h-8v6p-xvw6, GHSA-5pgg-2g8v-p4x9) on package `xlsx` only.
+  Verified: real audit JSON → exit 0; synthetic new-advisory-on-another-
+  package → exit 1; synthetic third xlsx advisory → exit 1.
+- `docs/adr/0050-ci-audit-blocking-vite6.md` (new): records the flip, the
+  trigger, the owner, and the scoped tolerance; states that when any
+  ADR-0048 revisit trigger fires, the tolerance set must be updated in the
+  same change.
+- `docs/adr/0048-xlsx-scoped-risk-accept.md`: annotation only — its "stays
+  advisory" bullet described the state at acceptance date; superseded on
+  that point by ADR-0050. The risk-accept itself is unchanged.
+- `README.md`: dev-only advisory note updated to the post-upgrade state.
+- `.gitignore`: `.tmp-audit.json` / `.tmp-audit.txt`.
+
+**npm audit before → after:** before = 3 vulnerabilities (1 moderate,
+2 high: vite high, esbuild moderate via vite, xlsx 2× high no fix);
+after = 1 high (the risk-accepted xlsx pair only). vite/esbuild advisories
+closed by the upgrade; xlsx carried per ADR-0048 and tolerated by the
+blocking gate.
+
+**vite 5→6 output check (issue #10 criterion 2):** dist tree stays 231
+files; the only content change is the content-hashed asset filenames
+(index-*.css/js) and the HTML references to them; prerender count unchanged
+(218 files / 208 hospice pages, derived from INFO_PAGES — no doc-count
+refresh needed). Baseline dist built from vite 5 on the same tree and
+compared: `diff -rq` shows only the hashed-asset renames + their HTML
+references. No design decision needed; byte-identity holds within each
+version (ADR-0015 double-build verified on vite 6).
+
+**Gate results on this branch (2026-12-06):**
+- `npx tsc -b` — exit 0.
+- `npm test` — 81 tests, 80 pass, 1 fail = the documented crawl-log seam
+  (204/208, "un-resumed crawl"), unchanged; CI tolerates only that.
+- `npm run check:layout` — OK.
+- `npm run build` — exit 0; prerender emitted 218 files (208 hospice pages).
+- `node scripts/validate-tessellation.mjs` — exit 0.
+- `npm run check:viewport-height` — OK desktop 900==900 + mobile 812==812.
+- ADR-0015 double-build byte-identity — two consecutive vite 6 builds
+  byte-identical (`diff -r` clean), 231 files.
+
+**Ship:** branch `openhands/issue10-dependency-health` off main @ 00f16e3,
+commit 50da04b, PR #25 (https://github.com/TheJamLabs/HospiceInfo/pull/25)
+with "Closes #10". NOT merged — owner approval pending. data-raw/ and the
+crawl script untouched.

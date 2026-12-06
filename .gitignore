@@ -10,4 +10,6 @@ vite.config.d.ts
 .qwen/
 .qwen-coding/
 .tmp/
+.tmp-audit.json
+.tmp-audit.txt
 .dev.vars

@@ -81,15 +81,19 @@ jobs:
           if-no-files-found: ignore
 
   audit:
-    name: Dependency audit (advisory)
+    name: Dependency audit (blocking)
     runs-on: ubuntu-latest
-    # Advisory only: the vite and xlsx advisories are tracked as backlog items
-    # (milestone M3) and need an owner decision before any upgrade lands.
-    # Owner decision 2026-12-05 (issue #14, ADR-0048): xlsx@0.18.5 is carried
-    # as a scoped, dated risk-accept (build-time-only, pinned committed input,
-    # never served, no npm fix); revisit on an npm fix / reader change / pin
-    # update / M3 replace decision. The vite advisory remains open.
-    continue-on-error: true
+    # Flipped advisory → blocking per the recorded trigger (issue #5/W5
+    # criterion 4, review §3.3): "flip when W10 (dependency health)
+    # disposition lands; owner: repo maintainer." The disposition landed
+    # 2026-12-06 (issue #10): vite upgraded 5.4.x → 6.4.6 (closes the
+    # vite/esbuild advisories; esbuild resolves via vite 6), and
+    # xlsx@0.18.5 is carried as a scoped, dated risk-accept (issue #14,
+    # ADR-0048: build-time-only, single consumer, pinned committed input,
+    # never served, no npm fix). `npm audit --audit-level=high` therefore
+    # runs with --audit-level=high but tolerates ONLY the two risk-accepted
+    # xlsx advisories (GHSA-4r6h-8v6p-xvw6, GHSA-5pgg-2g8v-p4x9); any other
+    # high-or-above advisory fails the job. Owner: repo maintainer.
     steps:
       - uses: actions/checkout@v4
 
@@ -102,4 +106,8 @@ jobs:
         run: npm ci
 
       - name: npm audit
-        run: npm audit --audit-level=high || true
+        run: |
+          set +e
+          npm audit --audit-level=high --json > .tmp-audit.json 2>.tmp-audit.txt || true
+          set -e
+          node scripts/check-audit.mjs .tmp-audit.json
