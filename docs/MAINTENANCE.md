@@ -142,6 +142,14 @@ pins at once with `node scripts/verify-pin.mjs`, or one consumer's pins with
    Then refresh the count lines in `README.md`, `data/README.md` and this file
    — `tests/doc-counts.test.mjs` fails until they match the data.
 
+   **Shop addresses are machine-extracted verbatim** from the source page
+   (`data-raw/shops-website.json` `address[]`): do not "fix" addresses by
+   guessing. Only owner-approved targeted edits may change them — e.g. the
+   2026-12-06 shop-139 cleanup (issue #13), which removed the page-prose
+   tail from Foyle Hospice's Fundraising Centre address before any re-crawl
+   of foylehospice.com (a re-crawl reproduces the prose until the parser is
+   fixed). Provenance detail: [`data/README.md`](data/README.md).
+
 ## Pre-publish gates
 
 The pre-launch gates table tracks the final checks before publish. Each gate
