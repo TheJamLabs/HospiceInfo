@@ -1,5 +1,5 @@
 {
-  "$comment": "Provenance pins enforced by scripts/verify-pin.mjs (G-07a). Minimal first pass: ONLY the raw inputs the consumer scripts actually parse. Digests are SHA-256, transcribed from the pin table in data/README.md and verified against the committed files. A legitimately re-fetched source must update its digest here or the build hard-fails (docs/MAINTENANCE.md). data/README.md remains hand-maintained; rendering its pin table from this file is deferred (G-07b).",
+  "$comment": "Provenance pins enforced by scripts/verify-pin.mjs (G-07a). Minimal first pass: ONLY the raw inputs the consumer scripts actually parse. Digests are SHA-256, verified against the committed files. A legitimately re-fetched source must update its digest here or the build hard-fails (docs/MAINTENANCE.md). This file is the single source of truth; scripts/render-pin-table.mjs renders data/README.md's pin table from it (G-07b), and npm run check:pin-table is a CI gate that fails on drift.",
   "pins": [
     {
       "file": "data-raw/nhs-wales-hospices-2026-11-north-wales.html",

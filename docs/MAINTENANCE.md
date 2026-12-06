@@ -89,17 +89,19 @@ outbound connections beyond OSM tiles and the user's own mail client.
 The extract scripts exit 0 on success and log the register header;
 Nominatim backs off on 429/503, so a fresh run is safe to leave unattended.
 
-### Provenance pins (G-07a)
+### Provenance pins (G-07a, G-07b)
 
 Browser-downloaded raw inputs carry a SHA-256 provenance pin. The digests are
-recorded in two places that must agree:
+recorded in two places, and the second is **rendered from the first**:
 
-- [`data/README.md`](data/README.md) — the human-readable pin table (source,
-  fetch date, digest).
 - [`data-raw/pins.json`](../data-raw/pins.json) — the machine-readable pins the
   consuming scripts actually enforce (minimal first pass: only the raw inputs
   `extract-hospices-wales.mjs`, `extract-hospices-ni.mjs` and
-  `merge-hospices.mjs` parse).
+  `merge-hospices.mjs` parse). This is the single source of truth.
+- [`data/README.md`](data/README.md) — the human-readable pin table (source,
+  fetch date, digest). Its digests are rendered from `pins.json` by
+  `scripts/render-pin-table.mjs`, so the docs and the enforcement cannot drift
+  (G-07b).
 
 `scripts/verify-pin.mjs` enforces them: each consumer script calls
 `assertPinsForConsumer(...)` at the top, before parsing, and a file whose bytes
@@ -107,14 +109,17 @@ do not match its recorded digest **hard-fails the build (exit 1)**. An *absent*
 file is skipped, not failed, so the extractors' documented zero-set tolerance
 (a missing source yields a `[]` placeholder) still applies.
 
+`scripts/render-pin-table.mjs` keeps `data/README.md` in sync with `pins.json`:
+`npm run render:pin-table` rewrites the README digests from the enforced pins,
+and `npm run check:pin-table` (a CI gate) fails if any digest differs.
+
 **A legitimately re-fetched source must update its pin or the build hard-fails —
 that is the intended behaviour.** When you re-fetch a pinned raw input:
 
 1. Save the new file to its `data-raw/` path.
 2. Compute its digest: `sha256sum data-raw/<file>`.
-3. Update the digest in **both** `data-raw/pins.json` and the pin table in
-   `data/README.md` (the two must agree; `data/README.md` is still
-   hand-maintained — rendering it from `pins.json` is deferred, G-07b).
+3. Update the digest in `data-raw/pins.json` (the single source of truth), then
+   run `npm run render:pin-table` to render it into `data/README.md`.
 4. Re-run the consumer script; the pin check passes and the extract proceeds.
 
 Until the pin is updated, the consumer script exits 1 and prints the actual vs

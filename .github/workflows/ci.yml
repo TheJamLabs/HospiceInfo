@@ -57,6 +57,12 @@ jobs:
       - name: Layout check
         run: npm run check:layout
 
+      # G-07b (issue #9): data/README.md's provenance-pin digests must be
+      # rendered from the enforced source (data-raw/pins.json), so the docs and
+      # the build gate cannot drift. This fails if a digest differs.
+      - name: Pin-table drift check
+        run: npm run check:pin-table
+
       - name: Build
         run: npm run build
 
