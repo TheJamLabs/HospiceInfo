@@ -3600,3 +3600,53 @@ code gates trivially unaffected. Full chain still run: `tsc -b` exit 0;
 **Ship:** branch `openhands/issue-17-pipeline-cycle10-rows` off main @ b2601e7,
 PR with "Closes #17". NOT merged — owner approval pending. data-raw/ and the
 crawl script untouched.
+
+---
+
+## Issue #9 (W9/G-07b) — render data/README.md pin table from pins.json (2026-12-06)
+
+**Gap:** G-07b (optional/later tier). W8 (issue #8, PR #20) made the SHA-256
+provenance pins a hard build gate via `scripts/verify-pin.mjs` reading
+`data-raw/pins.json`, but `data/README.md`'s pin digests were still
+hand-maintained prose — the docs and the enforcement could drift.
+
+**Change:** new `scripts/render-pin-table.mjs` renders `data/README.md`'s
+provenance-pin digests from the enforced source (`data-raw/pins.json`), scoped
+to each pinned file's raw-inputs table row (the row whose first cell is the
+bare basename in backticks), so an unpinned input's digest (Wales GP-practice
+layers, `uk-land.json`, `roi-border.json`) is never touched. The README's
+existing case convention is preserved (pins.json stores lowercase; the README
+table uses uppercase). Two modes: `npm run render:pin-table` rewrites the
+README digests; `npm run check:pin-table` (a new CI gate, placed after the
+layout check) fails if any digest differs — making prose and enforcement
+unable to drift.
+
+**Verification:** `npm run check:pin-table` reports all six pins "in sync" /
+"no drift" — confirming W8 was faithful (the hand-maintained README digests
+already matched pins.json, so the render is a no-op on the committed tree).
+Drift detection was proven by corrupting one digest on a scratch copy:
+`--check` exits 1 and `render` rewrites it back to the enforced value. New
+`tests/render-pin-table.test.mjs` (4 tests): committed README in sync with
+pins.json; a corrupted digest is detected and re-rendered; render is scoped to
+pinned rows (unpinned digests untouched); a pinned file with no table row is
+reported without failing.
+
+**Docs:** `docs/MAINTENANCE.md` provenance-pins section updated (G-07a →
+G-07a/G-07b; pins.json named the single source of truth; render/check steps
+added). `data-raw/pins.json` `$comment` and `scripts/verify-pin.mjs` header
+comment updated to note G-07b landed. **Pin VALUES untouched** — the pins.json
+diff is the `$comment` string only. data-raw/ crawled data and the crawl
+script untouched.
+
+**Gate results on this branch (2026-12-06):**
+- `npx tsc -b` — exit 0.
+- `npm test` — 85 tests, 84 pass, 1 fail = the documented crawl-log seam
+  (204/208, "un-resumed crawl"), unchanged; CI tolerates only that. (85 = 81
+  prior + 4 new render-pin-table tests.)
+- `npm run check:layout` — OK.
+- `npm run check:pin-table` — no drift (all six pins in sync).
+- `npm run build` — exit 0; prerender emitted 218 files (208 hospice pages).
+- `node scripts/validate-tessellation.mjs` — exit 0.
+- `npm run check:viewport-height` — OK desktop 900==900 + mobile 812==812.
+
+**Ship:** branch `openhands/issue-9-pin-table-render` off main @ 32b2eee.

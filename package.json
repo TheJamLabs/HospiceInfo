@@ -15,6 +15,8 @@
     "build-data": "node scripts/build-data.mjs",
     "check:layout": "node scripts/check-map-layout.mjs",
     "check:viewport-height": "node scripts/check-viewport-height.mjs",
+    "render:pin-table": "node scripts/render-pin-table.mjs",
+    "check:pin-table": "node scripts/render-pin-table.mjs --check",
     "test": "node --test"
   },
   "dependencies": {
