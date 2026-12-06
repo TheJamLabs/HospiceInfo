@@ -431,3 +431,48 @@ lead performed the bank ingest after the stage, C4 pattern)
   PCS snapshot); the merge is the only step that may gain rows —
   rebuild chain is fail-fast + byte-identity (merge → geocode →
   build-data ×2 → validate-tessellation → build ×2).
+
+---
+## Hindsight bank reconciliation — 2026-12-06 (issue #16 / G-12)
+
+### Bank state (verified 2026-12-06)
+
+- **Bank id:** `coding-agent::HospiceInfo` (matches the repo's recorded
+  id). **6 curated pages**, no cross-project contamination.
+- **Coverage verified present:** Cycle 10 outcomes (gitlog-derived
+  facts + QA/Security closeout), the 2026-12-04 onboarding assessment
+  (14 gaps G-01..G-14, 17-issue backlog, dependency advisories), and
+  the issue #10 dependency-health run (vite 6, ADR-0050, PR #25).
+- **Stale-entry check:** the 2026-10-24 flags above (2026-10-22
+  pilot-era claims) were already resolved by earlier "Correction:"
+  page ingestion; no *new* stale entries found on this pass.
+
+### Reconcile action taken (append-safe)
+
+- No delete/update tools exist on this machine (per the Cycle 3 /
+  Cycle 5 bank-state notes), so reconciliation follows the repo's
+  established pattern: **retain a superseding record**, never delete
+  curated pages.
+- Retained a consolidated **December-2026 backlog-closure record**
+  (PR #18–#25 outcomes: M1 hygiene, map-bounds fix, M2 issue
+  template + provenance pins, ux-review B1/S1–S3, owner decisions
+  #12/#14, shop-139 cleanup, dependency health) so the bank reflects
+  the post-onboarding state, plus a reconciliation-outcome record.
+- This section is the bank-state record update for issue #16.
+
+### Remaining open backlog (after this run)
+
+- Non-owner-gated: #4 (build-log catch-up), #9 (pin-table
+  rendering), #16 (this reconciliation), #17 (Cycle 10 ledger rows
+  9–11).
+- Owner-gated: #11 (resume crawl vs accept 4-row seam), #15 (Welsh
+  DataMap catalog URLs — deferred by owner 2026-12-06).
+
+### Remember for next time
+
+- The bank is ingest-only on this host; reconcile by retaining a
+  superseding "Correction:"/outcome page, never by deleting curated
+  pages.
+- Re-verify page coverage against landed cycles each memory&ledger
+  cycle (M5); the single red test (crawl-log completeness, 204/208)
+  stays red until issue #11 lands.

@@ -3492,3 +3492,36 @@ version (ADR-0015 double-build verified on vite 6).
 commit 50da04b, PR #25 (https://github.com/TheJamLabs/HospiceInfo/pull/25)
 with "Closes #10". NOT merged — owner approval pending. data-raw/ and the
 crawl script untouched.
+
+---
+
+## Issue #16 (G-12) — Hindsight bank reconciliation — 2026-12-06
+
+**Scope:** reconcile the stale entries flagged by `.agents/hindsight.md`
+(2026-10-24 run), check page coverage against landed cycles, retain each
+new landed cycle's outcome, update the bank-state record.
+
+**Diagnosis (bank `coding-agent::HospiceInfo`, probed via recall/search):**
+- Bank healthy: 6 curated pages, no cross-project contamination.
+- Coverage already present: Cycle 10 outcomes (gitlog-derived facts +
+  QA/Security closeout), the 2026-12-04 onboarding assessment (14 gaps,
+  17-issue backlog, dependency advisories), and the issue #10
+  dependency-health run (vite 6, ADR-0050, PR #25).
+- The 2026-10-24 "stale entries" flags (2026-10-22 pilot-era claims) were
+  already resolved by earlier "Correction:" page ingestion; no *new* stale
+  entries found on this pass.
+
+**Action taken (append-safe, per the repo's established pattern — no
+delete/update tools exist on this machine):**
+- Retained a consolidated **December-2026 backlog-closure record**
+  (PR #18–#25 outcomes) so the bank reflects the post-onboarding state.
+- Retained a **reconciliation-outcome record** for issue #16.
+- Appended a bank-state reconciliation section to `.agents/hindsight.md`
+  (bank state verified, reconcile action, remaining open backlog).
+- No curated pages deleted; no destructive operations performed.
+
+**Gate results on this branch (2026-12-06):** doc-only change (`.agents/
+hindsight.md` + `.agents/pipeline.md`); code gates trivially unaffected but
+the chain was run — see the PR's CI.
+
+**Ship:** branch `openhands/issue-16-hindsight-reconciliation` off main.
