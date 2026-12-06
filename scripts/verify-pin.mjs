@@ -24,8 +24,9 @@
 // intended behaviour (docs/MAINTENANCE.md).
 //
 // Pins live in data-raw/pins.json (minimal first pass: only the raw inputs the
-// consumer scripts actually parse). data/README.md stays hand-maintained;
-// rendering its pin table from pins.json is deferred (G-07b / issue #9).
+// consumer scripts actually parse). data/README.md's pin table is rendered
+// from pins.json by scripts/render-pin-table.mjs (G-07b / issue #9), and
+// `npm run check:pin-table` is a CI gate that fails on drift.
 //
 // Usage (CLI):
 //   node scripts/verify-pin.mjs                      # verify every pinned file
