@@ -83,7 +83,7 @@ export default function AppShell({ headerExtras, mobilePanel, headerCta, mapRout
               <img src="/logo.svg" width="28" height="28" alt="" aria-hidden="true" className="d-block" />
               <div>
                 <h1 className="h4 mb-0">
-                  <a href="#map" className="text-decoration-none">
+                  <a href="#map" className="text-decoration-none hf-link">
                     Hospice Finder UK
                   </a>
                 </h1>
@@ -190,7 +190,7 @@ export default function AppShell({ headerExtras, mobilePanel, headerCta, mapRout
         <small className="text-muted">{SITE_FOOTER_TEXT}</small>
         <nav aria-label="Site pages (footer)" className="d-flex flex-wrap gap-2">
           {NAV_LINKS.map((l) => (
-            <a key={l.href} href={l.href} className="small text-decoration-none">
+            <a key={l.href} href={l.href} className="small text-decoration-none hf-link">
               {l.label}
             </a>
           ))}
@@ -199,7 +199,7 @@ export default function AppShell({ headerExtras, mobilePanel, headerCta, mapRout
               Opens the same #methodologyModal the header button does. */}
           <a
             href="#map"
-            className="small text-decoration-none hf-footer-source"
+            className="small text-decoration-none hf-footer-source hf-link"
             data-bs-toggle="modal"
             data-bs-target="#methodologyModal"
           >

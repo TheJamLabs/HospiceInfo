@@ -11,6 +11,7 @@ import {
   Popup,
 } from 'react-leaflet';
 import L from 'leaflet';
+import Legend from './Legend';
 import type { Hospice, Practice, Catchment, Shop } from '../lib/types';
 import type { NationFilter } from './HospicePanel';
 import { nationBounds, selectionBounds, shopBounds, type Bounds } from '../lib/mapBounds';
@@ -29,6 +30,9 @@ interface Props {
   // Set when the user picked a shop from the search results; the map frames
   // the shop's own point, not the hospice it belongs to.
   focusShopId?: string | null;
+  // ux-review S2: the children's mode flag, used only for the map's
+  // accessible label (the datasets are already kind-filtered by App).
+  childrenMode?: boolean;
 }
 
 // The "Disagree with this data?" link on map points (pm 4.3: mailto only,
@@ -264,7 +268,7 @@ function PracticeLayer({ practices, hospiceById, selectedId, onSelect, nation }:
   );
 }
 
-export default function MapView({ hospices, practices, catchments, shops, showShops, showGps, selectedId, onSelect, nation, focusShopId }: Props) {
+export default function MapView({ hospices, practices, catchments, shops, showShops, showGps, selectedId, onSelect, nation, focusShopId, childrenMode }: Props) {
   const visiblePractices = useMemo(
     () => (showGps ? practices.filter((p) => p.lat != null && p.lon != null) : []),
     [practices, showGps]
@@ -280,6 +284,28 @@ export default function MapView({ hospices, practices, catchments, shops, showSh
   }, [hospices]);
   const visibleShops = useMemo(() => (showShops ? shops : []), [shops, showShops]);
   const nationDim = (n: string) => nation !== 'all' && n !== nation;
+
+  // ux-review N1: the legend is modal-only; the map carries a compact colour
+  // key that expands the full legend card in place (CSS :has() does the
+  // show/hide — no extra state beyond the toggle).
+  const [legendOpen, setLegendOpen] = useState(false);
+  // ux-review S2: an accessible label for the map region. react-leaflet's
+  // MapContainer spreads only className/id/style onto its div (MapOptions has
+  // no aria keys), so the label goes on the wrapper element instead.
+  const mapLabel = useMemo(() => {
+    const parts = ['Map of UK hospice catchments'];
+    if (nation !== 'all') {
+      const nationName =
+        nation === 'en' ? 'England' : nation === 'sc' ? 'Scotland' : nation === 'wales' ? 'Wales' : 'Northern Ireland';
+      parts.push(`filtered to ${nationName}`);
+    }
+    if (childrenMode) parts.push('children’s hospices');
+    if (selectedId) {
+      const sel = hospices.find((h) => h.id === selectedId);
+      if (sel) parts.push(`${sel.name} selected`);
+    }
+    return parts.join(', ');
+  }, [nation, childrenMode, selectedId, hospices]);
 
   // Initial centre derived from the data (was a hardcoded [55.0, -3.5], which
   // sits over the Solway Firth — the user-reported "loads in the middle of
@@ -329,7 +355,25 @@ export default function MapView({ hospices, practices, catchments, shops, showSh
   }, [visibleShops, hospiceById]);
 
   return (
-    <MapContainer
+    <div className="app-map-wrap" role="region" aria-label={mapLabel}>
+      {/* ux-review N1: compact colour key (desktop chip / mobile caption);
+          expands the full legend card in place on desktop. */}
+      <div className="legend-key">
+        <span className="legend-swatch" aria-hidden="true" />
+        <span>Each colour is a hospice catchment area</span>
+        <button
+          type="button"
+          className="btn btn-link btn-sm p-0 ms-1 hf-link"
+          aria-expanded={legendOpen}
+          onClick={() => setLegendOpen((v) => !v)}
+        >
+          {legendOpen ? 'Hide legend' : 'Show legend'}
+        </button>
+      </div>
+      <div className="legend-card" hidden={!legendOpen}>
+        <Legend hospices={hospices} />
+      </div>
+      <MapContainer
       // pm 2.1: canvas renderer — the ~9.5k practice markers would make the SVG
       // renderer unusable (it draws every CircleMarker as a DOM node).
       preferCanvas={true}
@@ -426,6 +470,7 @@ export default function MapView({ hospices, practices, catchments, shops, showSh
           onSelect={onSelect}
         />
       ))}
-    </MapContainer>
+      </MapContainer>
+    </div>
   );
 }

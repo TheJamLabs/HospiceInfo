@@ -72,16 +72,20 @@ function declared(selector, name, expected) {
 
 const okA = declared('.app', 'display', 'flex') && declared('.app', 'flex-direction', 'column');
 const okB = declared('.app-body > .app', 'flex-direction', 'row') && declared('.app-body > .app', 'flex', '1 1 auto');
+// ux-review S2: the map column is now `.app-map-col` (the old `.app-map`
+// wrapper moved into MapView as `.app-map-wrap`); it is a direct child of
+// main.app-body, so it carries the row-flex contract directly.
+const okB2 = declared('.app-map-col', 'display', 'flex') && declared('.app-map-col', 'flex', '1 1 auto') && declared('.app-map-col', 'flex-direction', 'column');
 
 // Complete contract: the set of ALL flex-direction declarations in the file,
-// keyed by normalised selector, is exactly the three expected pairs — this
-// catches any future override or added declaration anywhere in the file.
+// keyed by normalised selector, is exactly the expected pairs — this catches
+// any future override or added declaration anywhere in the file.
 const found = new Set();
 for (const [selector, declarations] of rules) {
   const direction = declarations.get('flex-direction');
   if (direction) found.add(`${selector} => ${direction}`);
 }
-const expected = new Set(['.app => column', '.app-body > .app => row', '.legend-grid => column']);
+const expected = new Set(['.app => column', '.app-body > .app => row', '.app-map-col => column', '.legend-grid => column']);
 let okC = found.size === expected.size;
 for (const pair of found) {
   if (!expected.has(pair)) {
@@ -96,6 +100,6 @@ for (const pair of expected) {
   }
 }
 
-if (!okA || !okB || !okC) process.exit(1);
+if (!okA || !okB || !okB2 || !okC) process.exit(1);
 console.log('check-map-layout: OK');
 process.exit(0);

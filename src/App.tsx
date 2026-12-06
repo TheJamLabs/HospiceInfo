@@ -251,9 +251,16 @@ export default function App() {
             onStartHere={startHereOpen ? undefined : () => setStartHereOpen(true)}
           />
         </aside>
-      <div className="app-map">
+      {/* ux-review S2: MapView renders its own `.app-map-wrap` region with the
+          accessible map label; this wrapper keeps the selection card and the
+          map in the same flex row as before. */}
+      <div className="app-map-col">
         {selected && (
-          <div className="app-selection alert alert-light border shadow-sm" role="status">
+          <div
+            className="app-selection alert alert-light border shadow-sm"
+            role="status"
+            aria-live="polite"
+          >
             <div className="d-flex align-items-center gap-2">
               <span
                 className="dot"
@@ -319,6 +326,7 @@ export default function App() {
           onSelect={select}
           nation={nation}
           focusShopId={focusShopId}
+          childrenMode={childrenMode}
         />
         <Methodology hospices={hospices} practices={practices} catchments={catchments} shops={shops} />
         </div>

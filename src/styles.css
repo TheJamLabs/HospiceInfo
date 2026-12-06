@@ -257,10 +257,31 @@ body,
   flex: 0 0 auto;
 }
 
-.app-map {
+/* ux-review S2/N1: MapView's wrapper (role=region, accessible map label).
+   Replaces the old `.app-map` div App used to provide, so it keeps the same
+   layout role: flex item, position:relative so the legend overlays resolve
+   against it. */
+.app-map-wrap {
   flex: 1 1 auto;
   position: relative;
   min-width: 0;
+}
+
+/* The column that holds the selection card above the map (was `.app-map`).
+   It is a direct child of main.app-body (the row), so it takes the row-flex
+   contract directly; the old `.app-body > .app` row rule no longer applies
+   to it. */
+.app-map-col {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* The column must fill the clamped shell's height: the sheet
+     (`.app-panel`) is position:absolute on mobile, so the column is the
+     shell's only in-flow content and needs an explicit height for the
+     absolutely-positioned overlays (legend key, selection card) to resolve
+     against it. */
+  height: 100%;
 }
 
 .app-map-canvas {
@@ -346,6 +367,56 @@ body,
   border-top: 1px solid var(--hf-surface-muted);
   margin-top: 0.4rem;
   padding-top: 0.4rem;
+}
+
+/* ux-review N1: the legend is modal-only, so the map carries a compact
+   colour key. Desktop: a collapsed chip that expands the legend card in
+   place (CSS :has() — no JS state). Mobile: a one-line caption above the
+   sheet (the .legend-card itself is display:none below 768px). */
+.legend-hint {
+  display: none;
+}
+.legend-key {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--hf-border);
+  border-radius: 8px;
+  background: var(--hf-legend-bg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+.legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--hf-primary);
+  border: 1px solid var(--hf-primary-ink);
+  flex: 0 0 auto;
+}
+.app-map-wrap:has(.legend-card:not([hidden])) .legend-key {
+  display: none;
+}
+@media (max-width: 767.98px) {
+  /* The legend card is display:none below 768px, so the compact key is the
+     map's only visible colour caption: keep it pinned inside the map, and
+     drop the toggle (it would only open the hidden card). */
+  .legend-key {
+    top: auto;
+    bottom: 10px;
+    left: 10px;
+    box-shadow: none;
+  }
+  .legend-key button {
+    display: none;
+  }
 }
 
 .hospice-marker {
@@ -539,6 +610,33 @@ body,
 }
 [data-bs-theme="dark"] .leaflet-popup-tip {
   background: var(--hf-surface);
+}
+
+/* ux-review S1: the mobile map route's off-canvas column (height 100vh) sits
+   below the fold behind the bottom sheet (Cycle 9 D3), which stretched the
+   document to 1,189 px at 375x812 — over the ADR-0040 budget. Clip the
+   overflow on the map-route shell so the document fits the viewport in every
+   state; the sheet, FAB and footer are unaffected (they sit above the fold). */
+.app.app-map-route {
+  overflow: hidden;
+}
+
+/* ux-review S3: title/nav links rode the AA threshold at exactly 4.50:1.
+   #0a58ca gives 6.44:1 on white (comfortable AA margin, still a recognisable
+   Bootstrap-blue family); the dark-theme value is unchanged (already 7.47:1). */
+a.hf-link {
+  color: #0a58ca;
+}
+a.hf-link:hover,
+a.hf-link:focus {
+  color: #0951bc;
+}
+[data-bs-theme="dark"] a.hf-link {
+  color: #6ea8fe;
+}
+[data-bs-theme="dark"] a.hf-link:hover,
+[data-bs-theme="dark"] a.hf-link:focus {
+  color: #8bb9fe;
 }
 
 /* W3: the footer is a flex row (d-flex in AppShell) — give <small> a
