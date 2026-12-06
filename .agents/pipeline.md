@@ -3385,3 +3385,49 @@ and resets the nation filter to "all".
 375×812 — no regressions to the B1 fix (desktop 900==900), bottom sheet opens/
 closes via the FAB, search/selection/map-focus behaviour intact, children's
 mode and nation filters work, dark theme contrast strong (7.47–9.00:1).
+
+## 2026-12-06 — Issue #13: shop-139 address cleanup (owner-approved, branch openhands/issue13-shop139-address-cleanup)
+
+Owner decision landed (issue #13, G-13-3 / SEC10-05 carry-forward,
+`.agents/ops-cycle10.md` §6e/§7.5). Targeted edit to
+`data-raw/shops-website.json` only — the append-only crawl log
+(`data-raw/shop-crawl-log.json`) was NOT touched.
+
+**Edit (1 entry, index 139 = shop-139, ni-r1 Foyle Hospice
+"Fundraising Centre 61 Culmore Road", source https://foylehospice.com/shop):**
+- before: `address: ["Derry~Londonderry", "BT48 8JE. Monday to Friday", "9am to 5pm. Pin badges are sold here only. Get directions"]`
+- after: `address: ["Derry~Londonderry", "Culmore Road", "BT48 8JE"]`
+
+The page-prose tail (opening hours + "Get directions" link text, which the
+onboarding artifacts recorded as `£151,000 (approx)` — a value that does not
+occur anywhere in the committed data; the actual committed prose is the
+opening-hours/directions text above) was removed; the street "Culmore Road"
+was taken from the shop's own name. Name, postcode (BT48 8JE), hospiceId
+(ni-r1) and source unchanged. Nothing else in the file changed (1-line diff).
+
+**Docs note (per the issue's recommendation):** `data/README.md`
+(`shops-website.json` provenance row + a dated paragraph under "Cycle 10
+state") and `docs/MAINTENANCE.md` ("Updating data" §4) now state that the
+shop `address` field is machine-extracted verbatim from the source page —
+future agents must not "fix" other addresses by guessing; only
+owner-approved targeted edits may change it, and a re-crawl of
+foylehospice.com reproduces the prose until the parser is fixed.
+
+**Derived data:** `npm run build-data` run twice — byte-identical outputs;
+only `public/data/shops.json` changed (shop-139 address string). Geocode key
+unchanged (postcode present → `BT48 8JE`), so `shops-geo.json` needed no
+re-fetch; lat/lon and `outsideCatchment` unchanged.
+
+**Gate results on this branch (2026-12-06):**
+- `npx tsc -b` — exit 0.
+- `npm test` — 81 tests, 80 pass, 1 fail = the documented crawl-log seam
+  (204/208), unchanged.
+- `npm run check:layout` — OK.
+- `npm run build` — exit 0; prerender emitted 218 files (208 hospice pages).
+- `npm run check:viewport-height` — OK desktop 900==900 + mobile 812==812.
+- `node scripts/validate-tessellation.mjs` — exit 0 (waivers unchanged).
+
+**Deferred (owner decision, recorded here per the run brief):** issue #15
+(Welsh Government DataMap catalog URLs for the Wales layers) is DEFERRED by
+the owner — the provenance record stays "pending James's confirmation" until
+he supplies or confirms the URLs.
